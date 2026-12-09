@@ -41,7 +41,8 @@ anything that matters on your version.
   over several lines, and `passbolt list resource -j` keeps it as the
   two-character escape.
 - Neither `list` nor the Go CLI's `list resource` paginates: everything
-  visible comes back in one go (checked at 30 resources on CE 5.18).
+  visible comes back in one go (checked at 30 and at 55 resources on CE
+  5.18).
 - A key that is not in the GPG keyring gives a decryption error at login. Run
   `passbolt_api.py import-key` first.
 - Database dumps of OpenPGP data show the line breaks as literal `\n`

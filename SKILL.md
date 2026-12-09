@@ -214,7 +214,10 @@ so a multi-line password stores exactly as fed — feed it with
 `printf '%s' "$PW"` when the trailing newline `echo` or `printf '%s\n'`
 adds is not part of the password. A stored password has no minimum; only
 `--generate` has the 12-character floor (shorter refuses in one line, and
-a non-integer `--length` value fails argparse with exit 2). Read the
+a non-integer `--length` value fails argparse with exit 2) and no ceiling
+of its own: any length is stored as asked (1,000 was accepted on CE
+5.18). The script also accepts a password as a plain argument after the
+name; never use that form, for the shell-history reason above. Read the
 entry back once to confirm. On a v5 server a Python read of a just-created
 entry shows its name as `[encrypted: no session key; use the Go CLI]`:
 `create` mints no session-key row for the creator, the blank-name
@@ -345,8 +348,8 @@ Do not report success without each check's criterion.
    `check-secret <id> --expect-file <the same file>` (or `--expect-stdin`,
    which reads what is piped in to its end): it compares the stored
    password with the file in-process and prints the result alone (`match`,
-   exit 0; `NO MATCH`, exit 1, with the two lengths), so neither password is
-   printed. Change one byte of the file and confirm `NO MATCH`; delete the
+   exit 0, with one length; `NO MATCH`, exit 1, with the stored and the
+   expected length), so neither password is printed. Change one byte of the file and confirm `NO MATCH`; delete the
    entry; reading it again must return 404. `get` also prints the password,
    on a `Password:` line, and is for the moment a secret is used, not for
    checking: when the entry has a description, a `Description:` line follows
