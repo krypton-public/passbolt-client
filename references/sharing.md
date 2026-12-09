@@ -184,6 +184,25 @@ admin (exit 0, silent on success). Deleting a group is
 itself a withdrawal: the group's permission rows on resources go with it —
 the members lose access, and the resource survives for its other rows.
 
+## Four refusals a share or an update meets
+
+- **The recipient is the account this client signs in as.** `passbolt_share.py
+  share` answers `that user is the one this client logs in as` in one line and
+  exits 1. Nothing needs sharing with the account that made it.
+- **The signed-in account holds no permission row for the resource.** The
+  server answers 404 as if the resource did not exist: the Go CLI prints
+  `API error (code 404): The resource does not exist.`, the Python client
+  `get_resource failed: HTTP 404`. Check the id, then which account holds a
+  row.
+- **The recipient already holds a row.** The refusal's distinguishing entry
+  is nested: `body.permissions[0].aco_foreign_key.permission_unique`, not a
+  field beside them, and it reads "A permission already exists for the given
+  access control object and access request object.".
+- **The resource is held with type 7 and is being updated.** 403
+  `You are not allowed to update this resource.` Only an owner (type 15)
+  changes a resource; a holder of type 7 can still delete it (see "What a
+  working share needs").
+
 ## When a recipient cannot decrypt
 
 Symptom A: the client says the user does not have the metadata private key.

@@ -258,9 +258,9 @@ A follow-up GET must return 404.
 - A share answers `400 Could not validate resource data.`: the server has not
   been bootstrapped (see above), or the recipient already has a permission
   row for this resource — re-shares are refused while other shares still
-  succeed, and the body's `permission_unique` entry then reads "A permission
-  already exists for the given access control object and access request
-  object." An id the audit lists under "shared" is done: skip it, or
+  succeed, and the entry under `body.permissions[0].aco_foreign_key` named
+  `permission_unique` then reads "A permission already exists for the given
+  access control object and access request object." An id the audit lists under "shared" is done: skip it, or
   `unshare` first when its type must change. On an unbootstrapped server
   every share is refused. If it persists afterwards, share through the
   Go CLI. A share refused with 403 `You are not authorized to share this
