@@ -198,10 +198,10 @@ the members lose access, and the resource survives for its other rows.
   is nested: `body.permissions[0].aco_foreign_key.permission_unique`, not a
   field beside them, and it reads "A permission already exists for the given
   access control object and access request object.".
-- **The resource is held with type 7 and is being updated.** 403
-  `You are not allowed to update this resource.` Only an owner (type 15)
-  changes a resource; a holder of type 7 can still delete it (see "What a
-  working share needs").
+- **The resource is held with Read only (type 1) and is being updated.**
+  403 `You are not allowed to update this resource.` A holder of type 7
+  (Update) changes it, and can also delete it (see "What a working share
+  needs").
 
 ## When a recipient cannot decrypt
 
