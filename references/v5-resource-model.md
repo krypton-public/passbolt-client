@@ -97,7 +97,7 @@ start.
 The server refuses a create that names several users' secrets: create with
 the owner's secret only, share afterwards. The example imports
 `scripts/passbolt_api.py`, so run it with that directory importable —
-from the repo root: `PYTHONPATH=scripts`, with the client's
+from the client skill's folder: `PYTHONPATH=scripts`, with the client's
 virtual-environment interpreter (`references/client-setup.md`).
 
 ```python

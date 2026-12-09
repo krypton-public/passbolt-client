@@ -23,7 +23,7 @@ account on the server is created by an admin (`references/agent-onboarding.md`).
 
    ```bash
    mkdir -p ~/.hermes/skills/passbolt-client
-   cp -r SKILL.md LICENSE references scripts config ~/.hermes/skills/passbolt-client/
+   cp -r README.md SKILL.md LICENSE references scripts config ~/.hermes/skills/passbolt-client/
    ```
 
 2. Create your local config and protect it:

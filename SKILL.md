@@ -64,7 +64,8 @@ The scripts read these settings from the environment or from
 (`~/.config/hermes-passbolt/agent.env`, `chmod 600`) and its own Go CLI
 config file. Select them per command:
 ```bash
-HERMES_PASSBOLT_CONFIG=~/.config/hermes-passbolt/agent.env \  ~/.venvs/passbolt/bin/python scripts/passbolt_api.py me
+HERMES_PASSBOLT_CONFIG=~/.config/hermes-passbolt/agent.env \
+  ~/.venvs/passbolt/bin/python scripts/passbolt_api.py me
 passbolt --config ~/.config/go-passbolt-cli/agent.toml list resource
 ```
 
