@@ -190,13 +190,20 @@ files: the flat defaults belong to the machine's first account (§1).
     --serverAddress https://your-server.example.com \
     --userPrivateKeyFile ~/.config/hermes-passbolt/agent/private-key.asc \
     --userPassword "$(cat ~/.config/hermes-passbolt/agent/passphrase.txt)"
-    # the Go tool takes the passphrase only as an argument: it is in the
+    # For a server with a self-signed certificate ADD --tlsSkipVerify to
+    # the line above. It is kept in the settings file, so later calls need
+    # no flag. Without it configure still exits 0 and writes
+    # tlsskipverify = false, so the list resource line below fails with
+    # x509: certificate signed by unknown authority. Leave the flag out
+    # when the system store trusts your server's certificate
+    # (client-setup.md, §1).
+    # The Go tool takes the passphrase only as an argument: it is in the
     # process list for this one command, then kept in cleartext in its
     # settings file (mode 0600) — run this on the agent's own machine.
-    # --tlsSkipVerify only for a self-signed lab cert; the CLI derives the
-    # user from the key file — configure has no --user/--userFingerprint flag.
+    # The CLI derives the user from the key file — configure has no
+    # --user/--userFingerprint flag.
   chmod 600 ~/.config/go-passbolt-cli/agent.toml
-  # then every call for this account carries the same flag:
+  # every call for this account names the same settings file:
   passbolt --config ~/.config/go-passbolt-cli/agent.toml list resource
   ```
 - **Keyring:** both accounts' keys can share one keyring; the client picks

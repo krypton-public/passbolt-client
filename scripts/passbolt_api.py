@@ -763,9 +763,12 @@ class PassboltClient:
         with the permission; a permission without a decryptable secret is an
         "invisible share" (200, but the recipient cannot see the resource).
 
-        Only resources with shared metadata can be shared this way (the kind
-        create_resource() makes). Resources with user metadata are refused by
-        the server; see references/sharing.md.
+        Resources with shared metadata (the kind create_resource() makes)
+        share directly. A legacy v4 row (metadata_key_type NULL, what the
+        Go CLI's create resource makes) shares too, once the server is
+        bootstrapped. Resources with user_key metadata are refused — by the
+        guard below and by the server (400 "Resource metadata key type is
+        invalid"); migrate them first. See references/sharing.md.
         """
         resource_id = _require_uuid(resource_id)
 
