@@ -301,9 +301,11 @@ Do not report success without each check's criterion.
 2. **Both clients authenticate:** `passbolt list resource | head -3` prints
    the resource table, not an auth error.
 3. **Round trip:** create a throwaway resource, `get` it, compare the
-   password byte-for-byte (either client's `get` prints a labelled block
-   with a `Password:` line; the password is that line's value — one with
-   newlines continues over the lines that follow), delete it;
+   password byte-for-byte (the Python client's `get` prints a labelled
+   block with a `Password:` line; the password is that line's value — one
+   with newlines continues over the lines that follow; the Go CLI's `get`
+   prints a multi-line password on one line, each newline shown as U+FFFD,
+   so it cannot prove a multi-line value), delete it;
    reading it again must return 404.
 4. **Share is real:** after a share, `passbolt_share.py audit --user <user>`
    lists the resource under "shared", after an unshare under "not shared",

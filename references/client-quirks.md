@@ -67,8 +67,10 @@ anything that matters on your version.
   5.18 (checked at the boundary: 255 characters create fine, 256 answer
   `400 Could not validate resource data.`); `passbolt_api.py create`
   refuses names over 255 characters up front. A name over 255 reaches the
-  server only through the raw PUT update (`references/v5-resource-model.md`,
-  "Updating a resource"), and such a row breaks `passbolt list resource` for
+  server only through a raw call made without that check, the PUT update or
+  the raw create (`references/v5-resource-model.md`, "Creating a resource"
+  and "Updating a resource"), so keep names to 255 characters or fewer
+  there too; such a row breaks `passbolt list resource` for
   the WHOLE vault — `list` exits 1 with a jsonschema error
   (`at '/name': maxLength: got <n>, want 255`) and no output, which also
   blocks the symptom-B session-key fetch, so newer resources stay nameless
