@@ -1,7 +1,7 @@
 ---
 name: passbolt-client
 description: "Store, find, share or debug secrets in a Passbolt vault."
-version: 1.2.0
+version: 1.3.0
 author: public-ai-skills contributors
 license: WTFPL-2.0
 platforms: [linux]
@@ -56,6 +56,17 @@ credential the human can read off their own screen.
    the one whose address and key were checked at setup. Before the first
    share to an account, compare that account's key fingerprint with its
    owner through a channel of your own.
+9. **Never escrow your private key.** Do not enable, use or accept the
+   account-recovery ("recovery kit", "Recover your passphrase") or SSO
+   features: a recovery flow puts a wrapped copy of your OpenPGP private
+   key on the server, and SSO moves sign-in onto a server-side trust path.
+   The vault's protection is that private keys live only on the machines
+   of their users; escrow breaks exactly that. This skill assumes an
+   AI-managed vault — whoever holds server admin must never be one
+   recovery flow away from every secret. A lost key is re-keyed (new
+   keypair, re-shares from the other members), never recovered through
+   the server. On a server you administer, the check in the sibling skill
+   (`../passbolt-server/` "No key escrow") proves nothing is escrowed.
 ## Local config
 
 The scripts read these settings from the environment or from
