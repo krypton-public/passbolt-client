@@ -37,9 +37,11 @@ survives, withdraw the share and share again.
 ## 4. Is the metadata envelope complete?
 
 A resource whose metadata lacks `resource_type_id` is hidden by clients while
-everything else looks healthy. Decrypt the metadata with the shared metadata
-key (`references/v5-resource-model.md`) and check `object_type` and
-`resource_type_id` are present. If one is missing, create a replacement with
+everything else looks healthy. Decrypt the metadata with the resource's
+session key (`references/v5-resource-model.md`, "Reading a resource back")
+and check `object_type` and `resource_type_id` are present. (Decrypting
+with the shared metadata key instead would also need that key's
+passphrase.) If one is missing, create a replacement with
 a complete envelope and delete the broken one.
 
 ## 5. Does the user hold the shared metadata private key?

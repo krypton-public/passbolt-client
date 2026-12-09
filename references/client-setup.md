@@ -123,5 +123,13 @@ Both must answer without an auth prompt.
 | `~/.config/go-passbolt-cli/go-passbolt-cli.toml` | private key and passphrase, again | `chmod 600` |
 | `~/.gnupg` | the imported private key | default permissions |
 
+Check them (the `find` must print nothing):
+
+```bash
+stat -c '%a %n' ~/.config/hermes-passbolt/{env,private-key.asc,passphrase.txt} \
+  ~/.config/go-passbolt-cli/go-passbolt-cli.toml
+find ~/.config/hermes-passbolt ~/.config/go-passbolt-cli -perm /o+r
+```
+
 The key and passphrase that open the vault are the one secret kept outside
 the vault: out of every other file, and backed up somewhere encrypted.

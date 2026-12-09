@@ -294,7 +294,10 @@ Store each new credential the moment it is created (`SKILL.md`, Rules).
     to that user as type 15 (`../passbolt-server/server/admin.md`, "Users", has the detail) —
     then delete the account.
 
-- Remove the key and passphrase files from the agent's machine.
+- Remove the key and passphrase files from the agent's machine, and drop
+  the key from the GPG keyring: `gpg --batch --yes
+  --delete-secret-and-public-keys <fingerprint>` (a plain `--delete-keys`
+  refuses while the secret key is still there).
 
 ## 7. Restoring a deleted account
 

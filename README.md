@@ -117,6 +117,9 @@ self-signed certificate).
   (`~/.config/go-passbolt-cli/go-passbolt-cli.toml`) hold your private key or
   passphrase in plaintext. Treat them like passwords: mode 600, never copied,
   printed or committed.
+- Check them: `references/client-setup.md`, "Where secrets live on this
+  machine" has the check — its `stat` line must read 600 for every file and
+  its `find` line must print nothing.
 - `SKILL.md` sets out the rules: one secret per process, resource UUIDs
   only in notes or transcripts.
 
