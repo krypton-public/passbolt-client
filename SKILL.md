@@ -128,8 +128,8 @@ What to expect from it on a v5 server:
 - Its own `share resource` works on the resources it created. A repeat run
   prints `Error: … is already Type 15` and exits 1: that means already shared.
 - It has no unshare command; use `scripts/passbolt_share.py unshare`.
-- The Python client's `list`/`search` show blank names only for v5 resources
-  this account has no session key for. A session-key-fetching read **run as
+- The Python client's `list`/`search` show a placeholder name only for v5
+  resources this account has no session key for. A session-key-fetching read **run as
   that account** fixes it: `passbolt list resource` prints
   `Saved N session keys…`, after which the Python client decrypts the same
   names. It needs the shared metadata private key, which a new account only has after
@@ -266,8 +266,8 @@ A follow-up GET must return 404.
   resource.` is different: the actor's own permission row gates resharing
   first, and only a type-15 holder gets as far as the already-shared 400
   above (`references/sharing.md`, "Sharing many resources").
-- `no metadata private key for user`, or names that stay blank in the Python
-  client: the account lacks the shared metadata private key (a new account, or
+- `no metadata private key for user`, or the placeholder name `[encrypted: no session key; use the Go CLI]`
+  in the Python client: the account lacks the shared metadata private key (a new account, or
   one whose key changed) or its session keys. `references/sharing.md`,
   `references/invisible-resources.md`.
 - A metadata envelope without `resource_type_id` is accepted and then hidden

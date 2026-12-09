@@ -321,7 +321,7 @@ class PassboltClient:
 
         Three shapes exist in the wild:
         - v5 encrypted metadata (PGP message): decrypt with the session key.
-          If no session key is held, the names stay blank — run one Go CLI
+          If no session key is held, names show as a placeholder — run one Go CLI
           read first; it fetches session keys and after that these decrypt.
         - legacy cleartext metadata (v4 JSON): parse it directly.
         - no metadata field at all: keep whatever top-level name/username/uri

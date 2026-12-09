@@ -10,7 +10,7 @@ anything that matters on your version.
   prints what is missing.
 - TLS verification is on by default. `PASSBOLT_VERIFY_SSL=false` is for a lab
   server with a self-signed certificate only.
-- `list` shows an empty name for a resource this account has no session key
+- `list` shows a placeholder name for a resource this account has no session key
   for: expected, not corruption. Use the Go CLI or the UUID.
 - Of this client's commands, only `get` prints a password (the Go CLI's
   `get` prints the password the same way). `search` matches names,

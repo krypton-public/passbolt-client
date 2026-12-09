@@ -198,8 +198,8 @@ HERMES_PASSBOLT_CONFIG=~/.config/hermes-passbolt/agent.env \
 **Give the agent the shared metadata key (admin, once per agent).** A
 brand-new v5 account holds no copy of the organisation's metadata key: once
 a shared v5 resource exists for it, its `passbolt list resource` fails with
-`no metadata private key for user` and shared names stay blank in the
-Python client. On an empty vault that same run is silent about the gap —
+`no metadata private key for user` and the Python client shows a
+placeholder, `encrypted: no session key`, in place of each shared name. On an empty vault that same run is silent about the gap —
 it exits 0 and prints only the empty table header — so a quiet list does
 not prove the copy exists.
 

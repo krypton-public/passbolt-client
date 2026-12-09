@@ -194,7 +194,8 @@ mechanisms:
   metadata private key: missing, or encrypted to an old key after a key
   change. Sharing a resource does not create that copy.
 - **B** is session keys: the Python client decrypts each name with a cached
-  session key. With the row present but no session key the names are blank; a
+  session key. With the row present but no session key the Python client shows a
+  placeholder in place of each name; a
   client that already holds session keys keeps its names even after the row
   is deleted. One `passbolt list resource` run as that account fetches them
   (`Saved N session keys…`); signing in again does not, and
