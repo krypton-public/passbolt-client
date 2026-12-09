@@ -127,8 +127,11 @@ PUT /share/resource/<resource-id>.json
 }
 ```
 
-Leaving a permission out changes nothing. Check afterwards that the user has
-no row left and the owner's permission is intact:
+Leaving a permission out changes nothing: withdrawal removes only the rows
+it names — every other row on the resource, and each of those holders' own
+secret, stay untouched, so a recipient of an earlier share keeps reading
+through their own row once someone else is unshared. Check afterwards
+that the user has no row left and the other holders are intact:
 `passbolt_api.py permissions <resource-id>` prints the rows.
 
 ```bash
@@ -142,7 +145,15 @@ share to withdraw". That refusal is the script's guard, not a server rule
 `delete: true` payload sent raw by a type-15 holder removes even the
 creator's row and answers 200 (the guard only fires where the caller can
 even see the resource; a private one invisible to the caller fails with
-that read's 404 instead). Do not send it to break the guard: give up
+that read's 404 instead). The guard runs before any request, so it fires
+whatever the caller's own row holds: a type-15 sharer asking for the
+creator's row gets the same refusal, and the server's type gate never runs
+for that row. The creator's row therefore leaves only with the creator — a
+creator who keeps their account keeps their row. To end a creator's access
+while the resource stays alive for its other holders: share it to its next
+holder as type 15, then delete the creator's account, whose own permission
+rows are purged with it (`../passbolt-server/server/admin.md`, "Users").
+Do not send the raw payload to break the guard: give up
 ownership the documented way — share it to its next holder first, or
 delete it (`SKILL.md`, "Withdraw").
 
@@ -175,7 +186,13 @@ the acting account the group's manager (on CE 5.18 group creation is an
 admin operation: a non-admin's create-group answers a bare HTTP 403),
 `group-add <group-id> <user>
 [--manager]` adds a member (id, username or email; it re-encrypts the
-secrets of the resources the group holds that the member has no row on),
+secrets of the resources the group holds that the member has no row on), and
+`[--manager]` gives that role to the member being ADDED — it cannot change
+the role of a member who is already in the group (that answers
+`error: the user is already member of this group`, exit 1); promote an
+existing member with the Go CLI's
+`passbolt update group --id <group-id> --manager <user-id>`
+(`references/client-quirks.md`, "Groups"),
 `group-remove <group-id> <user>` takes a member out, `group-members <group-id>` reads the rows back. The Go CLI's own membership flags work
 the same way (`references/client-quirks.md`, "Groups" carries every form
 and error string). The group is deleted with the Go CLI: `passbolt delete
@@ -201,7 +218,9 @@ the members lose access, and the resource survives for its other rows.
 - **The resource is held with Read only (type 1) and is being updated.**
   403 `You are not allowed to update this resource.` A holder of type 7
   (Update) changes it, and can also delete it (see "What a working share
-  needs"). This refusal comes for a complete body only: an incomplete one
+  needs"). A type-1 holder's DELETE is refused with 403 `You do not have
+  the permission to delete this resource.` — the same message from both
+  clients. This refusal comes for a complete body only: an incomplete one
   is refused before it is judged, with 400 `Few fields are missing for the
   V5.`
 

@@ -162,7 +162,7 @@ $P scripts/passbolt_api.py check-secret <id> --expect-file <file> | --expect-std
 $P scripts/passbolt_api.py users | list-groups | list-folders | folder-perms <folder-id>
 $P scripts/passbolt_api.py permissions <resource-id> | group-members <group-id>
 $P scripts/passbolt_api.py create-group <name>          # acting account as manager — group creation is admin-only on CE 5.18: a non-admin answers a bare HTTP 403
-$P scripts/passbolt_api.py group-add <group-id> <user> [--manager]
+$P scripts/passbolt_api.py group-add <group-id> <user> [--manager]   # [--manager] gives the role to the member being ADDED; it cannot change one already in the group (error: the user is already member of this group, exit 1) — promote an existing member with the Go CLI's passbolt update group --id <group-id> --manager <user-id> (`references/client-quirks.md`, "Groups")
 $P scripts/passbolt_api.py group-remove <group-id> <user>
 $P scripts/passbolt_api.py import-key
 $P scripts/passbolt_api.py create <name> --generate [--length N] [--username u --uri U --description D]
@@ -251,13 +251,24 @@ Workflow and limits: `references/sharing.md`.
 delete route for a permission; the existing row is resubmitted with
 `delete: true`. `unshare` refuses a user's own resource (one they created):
 that permission is theirs, not a share. That refusal is the script's own
-guard — the server does not protect the creator's row, and a raw
+guard: it runs in the script before any request, so it fires whatever the
+caller's own permission type is — a type-15 sharer asking for the creator's
+row gets the same refusal, and the server's own type gate is never reached
+for that row. The server itself does not protect the creator's row: a raw
 `delete: true` payload from a type-15 holder can remove even that row
-(`references/sharing.md`, "Taking access back"). It also only fires where
-the caller can see the resource: for one private to its owner, `unshare`
-fails with that underlying read's 404 instead of the guard. To hand a
-resource over, share it to someone else first, then delete it if it should
-no longer exist.
+(`references/sharing.md`, "Taking access back"). The guard also only fires
+where the caller can see the resource: for one private to its owner,
+`unshare` fails with that underlying read's 404 instead of the guard. The
+creator's row therefore leaves only with the creator: to end a creator's
+access while the resource stays alive for its other holders, share it to
+its next holder as type 15, then delete the creator's account — the
+deletion purges that account's own permission rows
+(`../passbolt-server/server/admin.md`, "Users"); a creator who keeps their
+account keeps their row. To hand a resource over, share it to someone else
+first, then delete it if it should no longer exist — the delete is global
+and removes the resource for the new holder too (Verification 3: a
+follow-up read must return 404 for every account), so hand over without
+deleting when it must keep existing.
 
 **Rotate.** Create the new entry, verify it, move the share to it, then
 delete the old one: `passbolt_api.py create <name> --generate`, then
@@ -271,7 +282,12 @@ update (`references/client-quirks.md`); the request to send is written out
 in `references/v5-resource-model.md`, "Updating a resource".
 
 **Delete.** `delete <id>` or `passbolt delete resource --id <full-uuid>`.
-A follow-up GET must return 404.
+A follow-up GET must return 404. Deleting another account's resource needs
+Update (type 7) or more on it: a type-1 holder is refused with 403 `You do
+not have the permission to delete this resource.` (both clients), and an
+account with no permission row gets the 404 above
+(`references/sharing.md`, "Four refusals a share or an update meets").
+
 ## When something is wrong
 
 - `no shared metadata key on this server` from `create`, or `400 Resource

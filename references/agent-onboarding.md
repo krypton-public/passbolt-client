@@ -291,8 +291,19 @@ Store each new credential the moment it is created (`SKILL.md`, Rules).
     be deleted: the call answers 400 "The user cannot be deleted. The user
     should not be sole owner of shared content, transfer the ownership to
     other users." Give a second user ownership first — share the resource
-    to that user as type 15 (`../passbolt-server/server/admin.md`, "Users", has the detail) —
+    to that user as type 15, sent by an account that already holds type 15
+    on that content (the user being deleted, usually; a sender holding only
+    type 7 gets 403 "You are not authorized to share this resource.")
+    (`../passbolt-server/server/admin.md`, "Users", has the detail) —
     then delete the account.
+  - After the delete, the account's own clients cannot sign in from its
+    config: the Python client answers `error: Stage 1 failed: HTTP 400.
+    Check PASSBOLT_URL, the fingerprint, and that the user account is set
+    up.` and the Go CLI `API error (code 400): There is no user associated
+    with this key. User not found.` — both exit 1. Treat that pair as
+    "this account is gone" before suspecting the machine's config, and
+    confirm with `users_index` (`../passbolt-server/server/admin.md`,
+    "Users").
 
 - Remove the key and passphrase files from the agent's machine, and drop
   the key from the GPG keyring: `gpg --batch --yes
@@ -300,6 +311,11 @@ Store each new credential the moment it is created (`SKILL.md`, Rules).
   refuses while the secret key is still there).
 
 ## 7. Restoring a deleted account
+
+The sign-in failure that sends you here: the Python client's
+`error: Stage 1 failed: HTTP 400…` and the Go CLI's `API error (code 400):
+There is no user associated with this key. User not found.` (both exit 1;
+§6).
 
 `register_user` (§2, same command) accepts the deleted account's email
 address again: the server creates a fresh pending account with a NEW user
