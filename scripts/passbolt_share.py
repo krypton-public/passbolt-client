@@ -12,9 +12,9 @@ prints a secret: it reports ids, names and permission rows.
   python3 passbolt_share.py resolve <user>
       Who is <user>: id, username, email and current key fingerprint.
 
-  python3 passbolt_share.py share --user <user> [--type 15] <resource-id> [<resource-id> ...]
-      Give <user> access to each resource. --type is 15 (Owner, the default),
-      7 (Update) or 1 (Read).
+  python3 passbolt_share.py share --user <user> --type <n> <resource-id> [<resource-id> ...]
+      Give <user> access to each resource. --type is said every time:
+      15 (Owner), 7 (Update) or 1 (Read); nothing is given without it.
 
   python3 passbolt_share.py unshare --user <user> <resource-id> [<resource-id> ...]
       Remove <user>'s access to each resource.
@@ -48,7 +48,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from passbolt_api import (PERM_NAMES, PERM_OWNER, ConfigError,  # noqa: E402
+from passbolt_api import (PERM_NAMES, PERM_OWNER, PERM_UPDATE,  # noqa: E402
+                          PERM_READ, ConfigError,  # noqa: E402
                           PassboltClient, load_config)
 
 
@@ -76,8 +77,8 @@ def main(argv=None):
 
     p = sub.add_parser("share", help="give a user access to resources")
     p.add_argument("--user", required=True, help="user UUID, username or email address")
-    p.add_argument("--type", type=int, default=PERM_OWNER,
-                   help="permission type: 15 Owner (default), 7 Update, 1 Read")
+    p.add_argument("--type", type=int, required=True, choices=(PERM_OWNER, PERM_UPDATE, PERM_READ),
+                   help="permission type, always said explicitly: 15 Owner, 7 Update, 1 Read")
     p.add_argument("resource_ids", nargs="+", metavar="resource-id")
 
     p = sub.add_parser("unshare", help="remove a user's access to resources")
@@ -172,7 +173,8 @@ def main(argv=None):
             parser.error("pass --post and/or --out FILE")
         payload = client.metadata_key_envelope_for(target)
         if args.out:
-            fd = os.open(args.out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            fd = os.open(args.out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+            os.fchmod(fd, 0o600)  # an existing file may have had wider rights
             with os.fdopen(fd, "w", encoding="utf-8") as fh:
                 json.dump(payload, fh, indent=2)
             print("wrote the encrypted copy to %s" % args.out)

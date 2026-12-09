@@ -36,7 +36,9 @@ credential the human can read off their own screen.
    use it, let it go. Do not print it.
 3. **An existence question needs no secret.** "Is there a credential for X?" is
    answered by listing names and URIs. Only `get` reads a password, and only
-   for the secret about to be used.
+   for the secret about to be used. `get` prints it, so run it only where its
+   output is not kept; to confirm that a stored password is the one you expect,
+   `check-secret` compares it in-process and prints the result alone.
 4. **OpenPGP authentication only.** Passbolt signs in with the user's key;
    there is no password login to fall back on.
 5. **Never run `gpg` inside the Passbolt application container.** It
@@ -46,6 +48,14 @@ credential the human can read off their own screen.
 7. **Leave the vault cleaner than you found it.** Delete test entries, helper
    files and one-off scripts when done; a decrypted key copy must not outlive
    the session that needed it.
+8. **The keys of other accounts come from the server, and the client trusts
+   them as sent** (they carry no signature). Two things hold that up:
+   certificate verification stays on (`PASSBOLT_VERIFY_SSL=false` is for a
+   lab server with a self-signed certificate only; any value other than a
+   plain true or false is an error, never taken as false), and the server is
+   the one whose address and key were checked at setup. Before the first
+   share to an account, compare that account's key fingerprint with its
+   owner through a channel of your own.
 ## Local config
 
 The scripts read these settings from the environment or from
@@ -231,6 +241,7 @@ handles user rows only. Group membership itself is maintained with
 carry the new member's missing resource secrets in the same call):
 `references/sharing.md`, "Sharing with a group".
 Workflow and limits: `references/sharing.md`.
+`--type <n>` is part of every share: the tool refuses one without it.
 
 **Withdraw.** `unshare --user <user> <resource-id>...`. Passbolt has no
 delete route for a permission; the existing row is resubmitted with
@@ -309,13 +320,17 @@ Do not report success without each check's criterion.
    config, not auth.
 2. **Both clients authenticate:** `passbolt list resource | head -3` prints
    the resource table, not an auth error.
-3. **Round trip:** create a throwaway resource, `get` it, compare the
-   password byte-for-byte (the Python client's `get` prints a labelled
-   block with a `Password:` line; the password is that line's value — one
-   with newlines continues over the lines that follow; the Go CLI's `get`
-   prints a multi-line password on one line, each newline shown as U+FFFD,
-   so it cannot prove a multi-line value), delete it;
-   reading it again must return 404.
+3. **Round trip:** create a throwaway resource from a file
+   (`create <name> --password-file <file>`), then run
+   `check-secret <id> --expect-file <the same file>`: it compares the stored
+   password with the file in-process and prints the result alone (`match`,
+   exit 0; `NO MATCH`, exit 1, with the two lengths), so neither password is
+   printed. Change one byte of the file and confirm `NO MATCH`; delete the
+   entry; reading it again must return 404. `get` also prints the password,
+   on a `Password:` line, and is for the moment a secret is used, not for
+   checking: when the entry has a description, a `Description:` line follows
+   the password, and the Go CLI's `get` prints a multi-line password on one
+   line, each newline shown as U+FFFD, so it cannot prove a multi-line value.
 4. **Share is real:** after a share, `passbolt_share.py audit --user <user>`
    lists the resource under "shared", after an unshare under "not shared",
    and shared plus not-shared equals the visible resource count.

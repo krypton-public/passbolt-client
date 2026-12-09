@@ -7,7 +7,8 @@ private identifiers. This script enforces that. Run it before every commit
 (enable .githooks/pre-commit to have git run it for you):
 
     python3 scripts/scrub_check.py            # check the whole repo
-    python3 scripts/scrub_check.py some/dir   # check one path
+    python3 scripts/scrub_check.py some/dir  # check that path
+    python3 scripts/scrub_check.py a b        # check each path given
     python3 scripts/scrub_check.py --list    # show the rules and exit
 
 It exits 1 and prints file:line:rule:match for every finding. By default it
@@ -61,7 +62,8 @@ Local patterns
   your domains, your server names, your organisation. The file lives OUTSIDE
   the repo so that it never becomes a leak itself:
       ~/.config/hermes-passbolt/scrub-local-patterns.txt
-  or point HERMES_PASSBOLT_SCRUB_PATTERNS at any file. chmod 600 it.
+  or point HERMES_PASSBOLT_SCRUB_PATTERNS at any file. chmod 600 it: it names
+  what must stay private, and the gate warns when others can read it.
 """
 
 import argparse
@@ -116,6 +118,11 @@ def _file_token_re():
                       re.IGNORECASE)
 
 
+# A host written where only a host can be: right after "://" or "@", with at
+# least two dots (so a form upload written "@name.png" is not taken for one).
+POSITIONED_HOST = re.compile(
+    r"(://|@)((?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.[a-z]{2,})"
+    r"(?![\w-])", re.IGNORECASE)
 FILE_TOKEN = _file_token_re()
 
 RULES = [
@@ -189,6 +196,9 @@ def load_local_patterns(path):
     patterns = []
     if not path or not os.path.isfile(path):
         return patterns
+    if os.stat(path).st_mode & 0o077:
+        print("warning: the local patterns file is readable by other users; "
+              "run: chmod 600 %s" % path, file=sys.stderr)
     with open(path, encoding="utf-8", errors="replace") as fh:
         for n, line in enumerate(fh, 1):
             line = line.strip()
@@ -226,8 +236,13 @@ INLINE_CODE_RE = re.compile(r"(`+)(.+?)\1")
 
 def _check_segment(segment, code, findings):
     """Apply the rules to one piece of text."""
-    # File names and paths are not hostnames: blank them out first.
+    # File names and paths are not hostnames: blank them out first. A host
+    # that sits where only a host can (after "://" or "@") must not disappear
+    # with them when its last label looks like a file ending (".sh"): such
+    # hosts are read before and after blanking.
+    hosts_before = {m.group(2) for m in POSITIONED_HOST.finditer(segment)}
     scrubbed = FILE_TOKEN.sub(lambda m: " " * len(m.group(0)), segment)
+    hosts_after = {m.group(2) for m in POSITIONED_HOST.finditer(scrubbed)}
     for rule, rx in RULES:
         use_context = rule == "hostname" and code
         for m in (CODE_HOST_CONTEXT.finditer(scrubbed) if use_context
@@ -242,6 +257,9 @@ def _check_segment(segment, code, findings):
             if rule == "email" and _email_ok(token):
                 continue
             findings.append((rule, token))
+    for host in sorted(hosts_before - hosts_after):
+        if not _hostname_ok(host):
+            findings.append(("hostname", host))
     if not code:
         for m in LITERAL_SECRET.finditer(scrubbed):
             if _literal_secret_hit(m.group("value")):
@@ -283,7 +301,7 @@ def list_paths(paths):
                         yield os.path.join(root, f)
             else:
                 yield p
-            return
+        return
     try:
         out = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"],
                             capture_output=True, text=True, check=True).stdout
@@ -330,12 +348,16 @@ def main(argv=None):
             continue
         scanned += 1
         is_code = is_code_file(path)
-        in_fence = False
+        in_fence, fence_marker = False, ""
         with open(path, encoding="utf-8", errors="replace") as fh:
             for lineno, line in enumerate(fh, 1):
                 line = line.rstrip("\n")
-                if FENCE_RE.match(line):
-                    in_fence = not in_fence
+                m = FENCE_RE.match(line)
+                if m:
+                    if not in_fence:
+                        in_fence, fence_marker = True, m.group(1)[0]
+                    elif m.group(1)[0] == fence_marker:
+                        in_fence = False
                 for rule, token in check_line(line, is_code or in_fence):
                     findings.append("%s:%d:%s: %s" % (path, lineno, rule, token))
 

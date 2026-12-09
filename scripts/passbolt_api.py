@@ -167,6 +167,8 @@ class PassboltClient:
             env_value = _setting("PASSBOLT_PASSPHRASE")
             if env_value:
                 self.passphrase = env_value
+                # not left in the environment for commands this one starts
+                os.environ.pop("PASSBOLT_PASSPHRASE", None)
             else:
                 pf = _require("PASSBOLT_PASSPHRASE_FILE")
                 pf = os.path.expanduser(pf)
@@ -181,8 +183,16 @@ class PassboltClient:
                 if not self.passphrase:
                     raise ConfigError("the passphrase file %s is empty." % pf)
 
-        verify = (_setting("PASSBOLT_VERIFY_SSL", verify_ssl) or "true").lower()
-        self.verify_ssl = verify in ("1", "true", "yes", "on")
+        verify = (_setting("PASSBOLT_VERIFY_SSL", verify_ssl) or "true").strip().lower()
+        if verify in ("1", "true", "yes", "on"):
+            self.verify_ssl = True
+        elif verify in ("0", "false", "no", "off"):
+            self.verify_ssl = False
+        else:
+            raise ConfigError(
+                "PASSBOLT_VERIFY_SSL is %r: it must say true or false in plain words "
+                "(true, yes, on, 1 / false, no, off, 0). A value that is not "
+                "understood is never taken as false." % verify)
 
         home = gnupghome or os.environ.get("GNUPGHOME") or os.path.expanduser("~/.gnupg")
         # python-gnupg >=0.5 refuses a gnupghome that does not exist yet, which
@@ -197,6 +207,16 @@ class PassboltClient:
     def __repr__(self):
         return "PassboltClient(base_url=%r, authenticated=%s)" % (
             self.base_url, self.authenticated)
+
+    def close(self):
+        """Close the connection to the server when the client is no longer used."""
+        self.session.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
 
     # ── keyring ──
 
@@ -379,6 +399,7 @@ class PassboltClient:
         """One group with its member rows. Each row carries 'is_admin' (True
         for a manager) and, with the user contain, the member's username."""
         self._check_auth()
+        group_id = _require_uuid(group_id, "group id")
         r = self.session.get(f"{self.base_url}/groups/{group_id}.json",
                              params={"contain[groups_users]": "1",
                                      "contain[groups_users.user]": "1"})
@@ -510,7 +531,7 @@ class PassboltClient:
                                    "the new member failed: %s" % (rid, enc.status))
             payload.setdefault("secrets", []).append(
                 {"resource_id": rid, "user_id": uid, "data": str(enc)})
-            sent += len(payload["secrets"])
+            sent += 1
         r = self.session.put(f"{self.base_url}/groups/{group_id}.json",
                              json=payload, headers=self.csrf_headers())
         if r.status_code != 200:
@@ -533,7 +554,7 @@ class PassboltClient:
         group_id = _require_uuid(group_id, "group id")
         target = self.resolve_user(user)
         uid = target["id"]
-        row = next((m["id"] for m in self.get_group(group_id).get("groups_users", []) or []
+        row = next((m.get("id") for m in self.get_group(group_id).get("groups_users", []) or []
                     if m.get("user_id") == uid), None)
         if row is None:
             raise RuntimeError("the user is not a member of this group")
@@ -628,6 +649,7 @@ class PassboltClient:
         'password' and 'description'. Meant for the ONE secret you are about to
         use, in the same process that uses it."""
         self._check_auth()
+        resource_id = _require_uuid(resource_id)
         r = self.session.get(f"{self.base_url}/secrets/resource/{resource_id}.json")
         if r.status_code != 200:
             raise RuntimeError("get_secret failed: HTTP %d" % r.status_code)
@@ -722,6 +744,7 @@ class PassboltClient:
         """Permission rows of one resource, each with 'aro', 'aro_foreign_key',
         'type' and 'id'."""
         self._check_auth()
+        resource_id = _require_uuid(resource_id)
         r = self.session.get(f"{self.base_url}/permissions/resource/{resource_id}.json",
                              params={"contain[user]": "1", "contain[group]": "1"})
         if r.status_code != 200:
@@ -744,6 +767,8 @@ class PassboltClient:
         create_resource() makes). Resources with user metadata are refused by
         the server; see references/sharing.md.
         """
+        resource_id = _require_uuid(resource_id)
+
         if perm_type not in PERM_NAMES:
             raise ValueError("perm_type must be 1 (Read), 7 (Update) or 15 (Owner)")
         target = self.resolve_user(user)
@@ -782,6 +807,8 @@ class PassboltClient:
         the share request again with the EXISTING permission row and
         "delete": true. Leaving a permission out of the payload does nothing.
         """
+        resource_id = _require_uuid(resource_id)
+
         target = self.resolve_user(user)
         uid = target["id"]
         creator = self.get_resource(resource_id).get("created_by")
@@ -902,6 +929,28 @@ def _print_resource(res, show_secret=False):
             print("  Description: %s" % sec["description"])
 
 
+def _check_secret(client, args):
+    """Compare a stored password with an expected one in-process. Prints the
+    result of the comparison only: neither password reaches the output."""
+    if bool(args.expect_file) == bool(args.expect_stdin):
+        raise SystemExit("error: give exactly one of --expect-file, --expect-stdin")
+    if args.expect_stdin:
+        expected = sys.stdin.buffer.read()
+    else:
+        with open(os.path.expanduser(args.expect_file), "rb") as fh:
+            expected = fh.read()
+    if not expected:
+        raise SystemExit("error: the expected password you gave is empty (zero bytes)")
+    stored = (client.get_resource_with_secret(args.resource_id).get("decrypted_secret") or {}).get("password", "")
+    stored_bytes = stored.encode("utf-8", "surrogateescape")
+    if stored_bytes == expected:
+        print("match: the stored password equals the expected one (%d byte(s))" % len(expected))
+        return
+    print("NO MATCH: the stored password differs from the expected one "
+          "(stored %d byte(s), expected %d byte(s))" % (len(stored_bytes), len(expected)))
+    raise SystemExit(1)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="passbolt_api.py", add_help=True)
     sub = parser.add_subparsers(dest="cmd")
@@ -911,6 +960,14 @@ def main(argv=None):
     p.add_argument("query")
     p = sub.add_parser("get", help="decrypt one resource (prints the password)")
     p.add_argument("resource_id")
+    p = sub.add_parser(
+        "check-secret",
+        help="compare the stored password with one you hold, without printing either")
+    p.add_argument("resource_id")
+    p.add_argument("--expect-file", metavar="FILE",
+                   help="a file holding the expected password (read whole, byte-exact)")
+    p.add_argument("--expect-stdin", action="store_true",
+                   help="read the expected password from stdin to EOF (byte-exact)")
     p = sub.add_parser("create", help="create a password resource (shared metadata)")
     p.add_argument("name")
     p.add_argument("password", nargs="?", default=None,
@@ -1066,6 +1123,8 @@ def _dispatch(client, args):
             _print_resource(res)
     elif args.cmd == "get":
         _print_resource(client.get_resource_with_secret(args.resource_id), show_secret=True)
+    elif args.cmd == "check-secret":
+        _check_secret(client, args)
     elif args.cmd == "create":
         password, how = _password_for_create(args)
         res = client.create_resource(args.name, password, username=args.username,
@@ -1088,17 +1147,19 @@ def _dispatch(client, args):
             print("  %s - %s" % (g.get("name", "?"), g.get("id", "?")))
     elif args.cmd == "list-folders":
         r = client.session.get(f"{client.base_url}/folders.json")
-        for f in (r.json().get("body", []) if r.status_code == 200 else []):
+        if r.status_code != 200:
+            raise RuntimeError("list-folders failed (HTTP %d)" % r.status_code)
+        for f in (r.json().get("body", []) or []):
             print("  %s - %s (parent: %s)" % (f.get("name", "?"), f.get("id", "?"),
                                               f.get("folder_parent_id") or "root"))
     elif args.cmd == "folder-perms":
+        args.folder_id = _require_uuid(args.folder_id, "folder id")
         r = client.session.get(f"{client.base_url}/folders/{args.folder_id}.json",
                                params={"contain[permission]": "1",
                                        "contain[permissions.user.profile]": "1",
                                        "contain[permissions.group]": "1"})
         if r.status_code != 200:
-            print("Error: HTTP %d" % r.status_code)
-            return 1
+            raise RuntimeError("folder-perms failed (HTTP %d)" % r.status_code)
         folder = r.json()["body"]
         print("Folder: %s" % folder.get("name", "?"))
         for perm in folder.get("permissions", []) or []:
