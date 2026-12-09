@@ -85,15 +85,21 @@ No account for the agent on your server yet? The admin follows
 
 ## What was exercised, and what was not
 
-Install, client setup, onboarding, create, read, share, unshare, groups,
-folders, rotation and the troubleshooting pages were each run as written
-against a lab server and checked by their stated results before this skill
-was split from a single skill that also held the server pages. Since the
-split only paths changed: the pointers into the server skill, the path in
-one error message, and where the register commands live (now in the server
-skill, `../passbolt-server/references/accounts.md`). The split form itself
-has not yet been run again on a clean machine. Not run at all: any step
-that needs a web browser.
+Install, client setup, the onboarding of a second account, create, read,
+share, unshare, groups, folders, rotation and the troubleshooting pages were
+each run as written on a clean machine, session by session, against a lab
+server and checked by their stated results, in the form this repository has.
+A second agent, on a machine of its own given only this skill and one
+account's key, installed the tooling, signed in and worked in a folder it
+holds with another account.
+
+After an outside review of the scripts, the fixes were checked on the same
+server: `check-secret` (match, no match, one changed byte), a share without
+a type given, the id checks and the folder commands.
+
+Not run: a group member add that re-encrypts secrets; a share to many
+accounts at once; any server other than the lab server (CE 5.18, a
+self-signed certificate).
 
 ## Rules for anything contributed to this skill
 

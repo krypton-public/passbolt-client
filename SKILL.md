@@ -322,7 +322,8 @@ Do not report success without each check's criterion.
    the resource table, not an auth error.
 3. **Round trip:** create a throwaway resource from a file
    (`create <name> --password-file <file>`), then run
-   `check-secret <id> --expect-file <the same file>`: it compares the stored
+   `check-secret <id> --expect-file <the same file>` (or `--expect-stdin`,
+   which reads what is piped in to its end): it compares the stored
    password with the file in-process and prints the result alone (`match`,
    exit 0; `NO MATCH`, exit 1, with the two lengths), so neither password is
    printed. Change one byte of the file and confirm `NO MATCH`; delete the
