@@ -180,6 +180,9 @@ resource's current encrypted metadata, not from memory: decrypt it first
 into the new envelope unchanged. An envelope that leaves them out is
 accepted — the PUT answers 200 with no error — and the resource is then
 stored with an empty username and no URIs: those fields are lost silently.
+After the update the Python client shows the placeholder name in place of
+the name until one `passbolt list resource` run as the account that made
+the change, as after a create.
 
 ## Deleting a resource
 

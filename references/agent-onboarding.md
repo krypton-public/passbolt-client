@@ -169,7 +169,10 @@ files: the flat defaults belong to the machine's first account (§1).
   with `HERMES_PASSBOLT_CONFIG=~/.config/hermes-passbolt/agent.env`
   (`SKILL.md`, "Local config").
 - **Go CLI:** it has a global `--config` flag, so the second account gets its
-  own file instead of overwriting `~/.config/go-passbolt-cli/go-passbolt-cli.toml`:
+  own file instead of overwriting `~/.config/go-passbolt-cli/go-passbolt-cli.toml`.
+  A `--config` path that does not exist is not an error of its own: the
+  command then fails with `Error: serverAddress is not defined`. Check the
+  path:
 
   ```bash
   passbolt --config ~/.config/go-passbolt-cli/agent.toml configure \
