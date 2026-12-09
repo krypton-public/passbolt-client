@@ -92,8 +92,8 @@ reach it (`getent hosts <server name>`); otherwise every curl below stops
 at `curl: (6) Could not resolve host`. Get the server's address from whoever
 runs the server, and never guess it. When the name has no DNS entry, add one
 line to `/etc/hosts`: `<address> <server name>`. (The machine that hosts the
-server itself needs the same line; the server skill's install page
-describes it there.)
+server itself needs the same line; `../passbolt-server/server/README.md`,
+"First start", step 5 says so in its status-URL note.)
 
 ```bash
 # 1. The key must exist first: generate per §1 (no expiry), then:
