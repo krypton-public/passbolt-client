@@ -11,7 +11,10 @@ anything that matters on your version.
 - TLS verification is on by default. `PASSBOLT_VERIFY_SSL=false` is for a lab
   server with a self-signed certificate only.
 - `list` shows a placeholder name for a resource this account has no session key
-  for: expected, not corruption. Use the Go CLI or the UUID.
+  for: expected, not corruption. Use the Go CLI or the UUID. The Go CLI's
+  own `list` can leave such rows out altogether, with no `Saved N session
+  keys` line (seen once): a Python `list` run as that account read them,
+  and the next Go CLI list showed them too.
 - Of this client's commands, only `get` prints a password (the Go CLI's
   `get` prints the password the same way). `search` matches names,
   usernames and URIs, not descriptions, so that searching never decrypts
@@ -174,6 +177,13 @@ curl -s -X POST \
   **404 Not Found** on CE 5.18.
 - The raw folder share is `PUT /share/folder/<folder-id>.json` with the
   same permission payload as a resource share.
+- Two accounts in one folder: an entry made or moved there is seen only by
+  its holder until it is shared by id with each other holder of the folder.
+  Nothing tells the other side that an entry is new; read the folder afresh.
+- What sits in a folder: no call lists a folder's contents (the route
+  `/folders/<folder-id>/resources.json` answers 404). List resources as an
+  account that holds them (`GET /resources.json`; each row carries
+  `folder_parent_id`) and compare against the folder's id.
 
 ## Groups
 

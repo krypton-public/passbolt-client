@@ -56,6 +56,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.parse
 
 import gnupg
@@ -644,6 +645,21 @@ class PassboltClient:
 
     MAX_NAME_LENGTH = 255  # the Go CLI's jsonschema maxLength for `name`
 
+    def shared_metadata_key(self):
+        """The server's shared metadata key, asking twice: an empty 200 reply
+        has been seen once and was gone on the next call."""
+        for _ in (1, 2):
+            r = self.session.get(f"{self.base_url}/metadata/keys.json")
+            rows = (r.json().get("body") or []) if r.status_code == 200 else []
+            if rows:
+                return rows[0]
+            time.sleep(1)
+        raise RuntimeError(
+            "no shared metadata key in the server's reply (asked twice) — "
+            "a fresh install that skipped the browser wizard has none. "
+            "Bootstrap it per ../passbolt-server/server/README.md "
+            "'Bootstrap a fresh server'.")
+
     def create_resource(self, name, password, username="", uri="", description=""):
         """Create a password resource with SHARED metadata, so it can be
         shared later. Returns the new resource dict (with 'id')."""
@@ -657,13 +673,7 @@ class PassboltClient:
                 "of the vault fail (jsonschema maxLength: want %d) — use a "
                 "shorter name" % (len(name), self.MAX_NAME_LENGTH,
                                   self.MAX_NAME_LENGTH))
-        r = self.session.get(f"{self.base_url}/metadata/keys.json")
-        metadata_key = (r.json().get("body") or [None])[0]
-        if not metadata_key:
-            raise RuntimeError(
-                "no shared metadata key on this server — a fresh install that "
-                "skipped the browser wizard has none. Bootstrap it per "
-                "../passbolt-server/server/README.md 'Bootstrap a fresh server'.")
+        metadata_key = self.shared_metadata_key()
         imported = self.gpg.import_keys(metadata_key["armored_key"])
         meta_fp = imported.fingerprints[0] if imported.fingerprints else None
         if not meta_fp:

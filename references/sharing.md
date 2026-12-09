@@ -201,7 +201,9 @@ the members lose access, and the resource survives for its other rows.
 - **The resource is held with Read only (type 1) and is being updated.**
   403 `You are not allowed to update this resource.` A holder of type 7
   (Update) changes it, and can also delete it (see "What a working share
-  needs").
+  needs"). This refusal comes for a complete body only: an incomplete one
+  is refused before it is judged, with 400 `Few fields are missing for the
+  V5.`
 
 ## When a recipient cannot decrypt
 

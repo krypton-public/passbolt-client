@@ -208,6 +208,10 @@ mechanism the Tools section documents. Read the entry via the
 Go CLI once: that run prints `Saved N session keys…` and saves the session
 key, and the Python read-back then matches.
 
+The entry is yours alone, also when you move it into a folder that others
+hold: a folder's rows cover the folder, not what is inside it. To hand an
+entry to someone else, share it by id (`Share` below), and do the same with
+an answer you write back, or the other side reads it as not existing (404).
 **Share.** `share --user <user> <resource-id>...` re-encrypts the secret to
 the recipient's current key and checks that the permission row exists.
 Types: 15 Owner, 7 Update, 1 Read — and note a 7 holder can also DELETE the
@@ -247,7 +251,9 @@ delete the old one: `passbolt_api.py create <name> --generate`, then
 `passbolt_api.py delete <old-id>` (follow-up GET 404). Never delete first.
 The new entry is created at the top level whatever folder the old one was
 in: move it when it must stay there (`references/client-quirks.md`,
-"Folders").
+"Folders"). To change only the password and keep the entry, the Go tool cannot
+update (`references/client-quirks.md`); the request to send is written out
+in `references/v5-resource-model.md`, "Updating a resource".
 
 **Delete.** `delete <id>` or `passbolt delete resource --id <full-uuid>`.
 A follow-up GET must return 404.
