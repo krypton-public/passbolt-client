@@ -113,4 +113,4 @@ that needs a web browser.
 
 ## License
 
-MIT. See `LICENSE`.
+WTFPL-2.0 (Do What The Fuck You Want To Public License). See `LICENSE`.
