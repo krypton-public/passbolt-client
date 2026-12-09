@@ -1,0 +1,312 @@
+# Agent onboarding: a Passbolt account for an agent
+
+How a server admin gives an agent (or any script) its own Passbolt account,
+then sets up the agent's machine. An agent gets its own user and key — never
+a person's key.
+
+Steps marked **admin** run on the Passbolt server; the rest on the agent's
+machine.
+
+## 1. Generate the agent's key (agent machine)
+
+Browser setup refuses a private key with an expiry date, so generate one
+with no expiry. The key needs an encryption-capable subkey:
+
+```bash
+umask 077
+mkdir -pm 700 ~/.config/hermes-passbolt
+mkdir -pm 700 ~/.config/hermes-passbolt/agent   # this account's own subdir
+# a passphrase file, one line. Generate it with a password manager or:
+head -c 48 /dev/urandom | base64 | tr -d '\n' > ~/.config/hermes-passbolt/agent/passphrase.txt
+gpg --batch --pinentry-mode loopback \
+  --passphrase-file ~/.config/hermes-passbolt/agent/passphrase.txt \
+  --quick-generate-key "agent-name (agent account) <agent@example.com>" rsa3072 sign,cert 0
+# extract the NEW key's fingerprint with the FULL uid, never the bare email:
+# the email alone matches every older key the keyring still holds for this
+# address — after a §7 restore the deleted account's old key is one of them,
+# and this one-liner takes the FIRST match (then --quick-add-key fails with
+# "Key generation failed: Bad passphrase" and the export leaves a 0-byte
+# private-key.asc). Give <agent-name> a fresh value on every §1 run — a §7
+# restore included — so the full uid below names exactly one key:
+FPR=$(gpg --list-secret-keys --with-colons \
+  "=agent-name (agent account) <agent@example.com>" | awk -F: '/^fpr/{print $10; exit}')
+gpg --batch --pinentry-mode loopback \
+  --passphrase-file ~/.config/hermes-passbolt/agent/passphrase.txt \
+  --quick-add-key "$FPR" rsa3072 encr 0
+
+gpg --batch --pinentry-mode loopback \
+  --passphrase-file ~/.config/hermes-passbolt/agent/passphrase.txt \
+  --armor --export-secret-keys "$FPR" > ~/.config/hermes-passbolt/agent/private-key.asc
+chmod 600 ~/.config/hermes-passbolt/agent/private-key.asc
+gpg --batch --pinentry-mode loopback \
+  --passphrase-file ~/.config/hermes-passbolt/agent/passphrase.txt \
+  --armor --export "$FPR" > /tmp/agent-public-key.asc    # only this half leaves the machine
+echo "$FPR"    # 40 hex characters; goes into PASSBOLT_FINGERPRINT
+```
+
+Notes:
+
+- Every gpg line above carries `--batch --pinentry-mode loopback
+  --passphrase-file`: without them an export asks a terminal that does not
+  exist (`Inappropriate ioctl for device`), exits non-zero and leaves a
+  0-byte key file.
+- The paths use a **subdirectory** (`~/.config/hermes-passbolt/agent/`):
+  the flat defaults (`~/.config/hermes-passbolt/passphrase.txt`,
+  `private-key.asc`) belong to this machine's FIRST account, and an agent's
+  key written over them destroys the working account. Give each account its
+  own directory and settings file (`agent.env`), selected per command with
+  `HERMES_PASSBOLT_CONFIG` (`SKILL.md`, "Local config").
+- If a key already has an expiry date, remove it with
+  `gpg --quick-set-expire <fpr> 0 '*'` (the `'*'` covers the subkeys); the
+  fingerprint stays the same.
+- Use a passphrase different from every other password the agent uses; the
+  string that opens the vault should not also be a login password.
+
+## 2. Create the account (admin)
+
+Someone with an admin account registers the user. The command, the setup
+link it prints and the checks are in the server skill:
+`../passbolt-server/references/accounts.md`, "Register an account". Steps
+3 to 5 below need three things from that step: the setup link, the new
+account's id, and the admin's one-time hand-off of the shared metadata
+key (§5).
+
+## 3. Finish setup — plain HTTP, no browser needed
+
+The account is "pending" until setup completes. The browser extension flow
+works but is NOT required: `POST
+/setup/complete/{userId}` accepts the same JSON payload the extension builds,
+from any HTTP client. Afterwards the user's `active` flag is 1, a `gpgkeys`
+row appears, the register token is consumed, and the account logs in through
+the normal OpenPGP flow.
+
+The HTTP client here is on the same host as the browser, so give it the same
+name resolution first: when there is no DNS for the server name, add the
+`/etc/hosts` line pointing at the proxy that `../passbolt-server/server/README.md` first start
+step 5 describes — the curl lines below are not the browser, and without the
+entry each one stops at `curl: (6) Could not resolve host` before any
+request reaches the server.
+
+```bash
+# 1. The key must exist first: generate per §1 (no expiry), then:
+#    export the public half to a file, the private half stays local.
+
+# Base URL for the curl lines below: it lives in the config file, so read it
+# from there (a fresh shell has no PASSBOLT_URL variable at all). Every
+# account on a server uses the same URL, so read whichever config exists —
+# the agent's own file first, then the machine's flat config:
+PASSBOLT_URL=$(grep -h '^PASSBOLT_URL=' ~/.config/hermes-passbolt/agent.env \
+  ~/.config/hermes-passbolt/env 2>/dev/null | head -1 | cut -d= -f2-)
+test -n "$PASSBOLT_URL" || { echo "PASSBOLT_URL not found in the passbolt config files"; exit 1; }
+
+# 2. Start (optional, but proves the token): returns 200 with the pending user
+#    -k accepts a self-signed lab certificate; drop it behind real TLS.
+curl -sk -H 'Accept: application/json' \
+  "$PASSBOLT_URL/setup/start/<user-id>/<token>" -o /dev/null -w '%{http_code}\n'
+
+# 3. Complete it
+python3 - <<'EOF'
+import json
+json.dump({"authentication_token": {"token": "<token>"},
+           "gpgkey": {"armored_key": open("<public-key-file>").read()}},
+          open("/tmp/setup_complete.json", "w"))
+EOF
+curl -sk -H 'Content-Type: application/json' -H 'Accept: application/json' \
+  -X POST --data-binary @/tmp/setup_complete.json \
+  "$PASSBOLT_URL/setup/complete/<user-id>"
+# -> 200 {"header":{"status":"success","message":"The setup was completed successfully."},"body":null}
+```
+
+Verify before trusting it:
+
+```bash
+# On the server host (`../passbolt-server/server/admin.md`, "Users" for the cake command,
+# "Database access" for the SQL).
+# 1. The account left the pending state: users_index shows its row as
+#    Active yes / Deleted no (the listing includes tombstones of deleted
+#    accounts — a deleted row is not a completed setup).
+docker exec passbolt-passbolt-1 su -s /bin/bash www-data -c \
+  '/usr/share/php/passbolt/bin/cake passbolt users_index' | grep <new-account email>
+
+# 2. The register token was consumed. In the authentication_tokens table
+#    (NOT the user's own account row — that one goes to active 1 at
+#    setup) the token row for <user-id> reads active 1 while the setup
+#    is pending; after the POST above it reads active 0 — the
+#    consumption mark (the row itself stays on the server).
+docker exec passbolt-db-1 sh -c \
+  'mysql -upassbolt -p"$MYSQL_PASSWORD" passbolt \
+     -e "SELECT user_id, active FROM authentication_tokens WHERE type=\"register\" AND user_id=\"<user-id>\";"'
+```
+
+The login proof for THIS account comes after §4, not here: no config file
+selects it yet, so a bare `me` now would silently log in as the machine's
+EXISTING account (typically the admin's) and "pass" on the wrong identity.
+After §4:
+
+```bash
+HERMES_PASSBOLT_CONFIG=~/.config/hermes-passbolt/agent.env \
+  ~/.venvs/passbolt/bin/python scripts/passbolt_api.py me
+# must print the agent's username and id — not your own
+```
+
+(`cake passbolt --help` has no finish-setup command — the JSON API is the
+only path. Use `-k`/`PASSBOLT_VERIFY_SSL=false` for a self-signed lab
+certificate. Remove `/tmp/setup_complete.json` afterwards: it holds the
+public key, not a secret, but is still account material.)
+
+The browser path: open the printed link in a browser with the Passbolt
+extension, choose the existing private key, enter the passphrase. Use it
+when a person does the setup.
+
+## 4. Set up the agent's machine
+
+Follow `client-setup.md` for the mechanics, but give THIS account its own
+files: the flat defaults belong to the machine's first account (§1).
+
+- **Settings file:** `~/.config/hermes-passbolt/agent.env`, laid out like
+  `config/passbolt.env.example`, with `PASSBOLT_KEY_FILE` /
+  `PASSBOLT_PASSPHRASE_FILE` pointing into `…/agent/`. Select it per command
+  with `HERMES_PASSBOLT_CONFIG=~/.config/hermes-passbolt/agent.env`
+  (`SKILL.md`, "Local config").
+- **Go CLI:** it has a global `--config` flag, so the second account gets its
+  own file instead of overwriting `~/.config/go-passbolt-cli/go-passbolt-cli.toml`:
+
+  ```bash
+  passbolt --config ~/.config/go-passbolt-cli/agent.toml configure \
+    --serverAddress https://your-server.example.com \
+    --userPrivateKeyFile ~/.config/hermes-passbolt/agent/private-key.asc \
+    --userPassword "$(cat ~/.config/hermes-passbolt/agent/passphrase.txt)"
+    # --tlsSkipVerify only for a self-signed lab cert; the CLI derives the
+    # user from the key file — configure has no --user/--userFingerprint flag.
+  chmod 600 ~/.config/go-passbolt-cli/agent.toml
+  # then every call for this account carries the same flag:
+  passbolt --config ~/.config/go-passbolt-cli/agent.toml list resource
+  ```
+- **Keyring:** both accounts' keys can share one keyring; the client picks
+  by fingerprint at login.
+
+## 5. Verify, then store the first secrets
+
+Log in AS THE AGENT, with its config file selected per command:
+
+```bash
+HERMES_PASSBOLT_CONFIG=~/.config/hermes-passbolt/agent.env \
+  ~/.venvs/passbolt/bin/python scripts/passbolt_api.py me
+# must print the agent's username and id
+```
+
+**Give the agent the shared metadata key (admin, once per agent).** A
+brand-new v5 account holds no copy of the organisation's metadata key: once
+a shared v5 resource exists for it, its `passbolt list resource` fails with
+`no metadata private key for user` and shared names stay blank in the
+Python client. On an empty vault that same run is silent about the gap —
+it exits 0 and prints only the empty table header — so a quiet list does
+not prove the copy exists.
+
+The hand-off is one-shot: the server keeps one private-key copy per account
+and metadata key, so a `--post` on an account that already holds a valid
+copy answers `400 The metadata private keys could not be created.` with an
+`_isUnique` complaint — never re-run the pair blindly. Check first, as the
+agent (the server shows an account only its own private-key row, so no other
+account can check for it):
+
+```bash
+HERMES_PASSBOLT_CONFIG=~/.config/hermes-passbolt/agent.env \
+  ~/.venvs/passbolt/bin/python scripts/passbolt_share.py has-metadata-key
+# "yes <metadata-key-id>": the account already holds a copy — stop here,
+# nothing to hand over. (An empty Go CLI table proves nothing either way:
+# it succeeds whether or not the copy exists.)
+# "no": continue with the hand-off.
+```
+
+Only when the check printed `no`, give it a copy. Run this with the ADMIN's
+config (no selector) before sharing anything v5 to it:
+
+```bash
+~/.venvs/passbolt/bin/python scripts/passbolt_share.py fix-metadata-key --user <agent> --out repaired.json
+~/.venvs/passbolt/bin/python scripts/passbolt_share.py fix-metadata-key --user <agent> --post
+shred -u repaired.json
+```
+
+A `yes` answer covers a copy that no longer decrypts too (the account's key
+was rotated after the copy was made). Replacing it is the repair in
+`references/sharing.md`, not this hand-off: `--post` stays refused until the
+account's stale rows have been removed on the server (that repair flow shows
+the SQL step), after which the same `--post` works. The account signs in
+again afterwards.
+
+Then, as the agent, one `passbolt --config ~/.config/go-passbolt-cli/agent.toml
+list resource` succeeds. The vault is still empty, so the run prints only the
+empty table header — no rows and no `Saved N session keys…` line. That line
+first appears on a later `list resource`, once shared resources exist for it
+to fetch session keys for (`references/sharing.md`, symptom B).
+
+A new agent's vault starts empty. Decide what it may see:
+
+- **Its own vault only.** It stores and reads what it creates; shares to
+  people are deliberate, one resource at a time.
+- **Shared entries.** Share specific resources to it with the minimum
+  permission needed (`references/sharing.md`).
+
+Store each new credential the moment it is created (`SKILL.md`, Rules).
+
+## 6. Offboarding
+
+- Withdraw access resource by resource:
+  `~/.venvs/passbolt/bin/python scripts/passbolt_share.py unshare --user <agent> <resource-id>...`
+- Delete the account when it should no longer exist: as an admin,
+  `passbolt delete user --id <user-id> -y` or `DELETE /users/<user-id>.json`
+  (`../passbolt-server/server/admin.md`, "Users"). Two things to know before that call:
+
+  - The user's PRIVATE resources are deleted outright with the account
+    (API-true — the server's database keeps a soft-deleted tombstone still
+    carrying the encrypted metadata; `../passbolt-server/server/admin.md`, "Users");
+    resources shared with other users survive for the holders that still
+    have rows for them. Export or share anything that must survive first.
+  - A user who is the sole owner of content shared with anyone else cannot
+    be deleted: the call answers 400 "The user cannot be deleted. The user
+    should not be sole owner of shared content, transfer the ownership to
+    other users." Give a second user ownership first — share the resource
+    to that user as type 15 (`../passbolt-server/server/admin.md`, "Users", has the detail) —
+    then delete the account.
+
+- Remove the key and passphrase files from the agent's machine.
+
+## 7. Restoring a deleted account
+
+`register_user` (§2, same command) accepts the deleted account's email
+address again: the server creates a fresh pending account with a NEW user
+id. Completing that setup has one requirement: generate a NEW key per §1.
+That requirement comes from the server SURVIVING the deletion: its
+`gpgkeys` tombstone keeps the old fingerprint reserved. If the whole
+SERVER was wiped instead (`../passbolt-server/server/admin.md`, "Reset to a fresh server"),
+the fresh server has no memory of any key: re-register the same email
+(§2), complete setup (§3) with the account's EXISTING key, keep the local
+files — no new key (skip §1) and no Go CLI reconfigure (§4) are needed:
+`agent.env` and the Go CLI config bind the account to its unchanging key
+fingerprint, not to a user id, and the server-side check that reserved
+the fingerprint (the tombstone) is gone with the database. §5's
+metadata-key hand-off is required again: a fresh server's
+`metadata_private_keys` table is empty, so `has-metadata-key` prints
+`no` for the same account that already held a copy before the wipe.
+Bootstrap the wiped server first (`../passbolt-server/server/README.md`, "Bootstrap a fresh
+server") — the hand-off needs the organisational metadata key.
+
+- Completing setup with the deleted account's OLD key answers 400 "The
+  OpenPGP key data is not valid.", with `fingerprint: {_isUnique: "This
+  value is already in use"}` in the body: the deleted account's `gpgkeys`
+  row stays behind on the server and keeps the fingerprint reserved
+  (`../passbolt-server/server/admin.md`, "Database access" — removing that row is the manual
+  alternative to generating a new key).
+- Everything the old account held is already gone with it: private
+  resources were deleted with the account (§6), and every share and
+  permission row that pointed at the old user id no longer applies. Share
+  what the new account needs again.
+- The new key means a new fingerprint: set it in the settings file
+  (§4, `PASSBOLT_FINGERPRINT`), and re-run the Go CLI `configure` for that
+  account. The account is brand-new to §5 too: `has-metadata-key` prints
+  `no`, so hand off a copy of the shared metadata key once more.
+
+Restoration per §1–§5 with the NEW key: register (§2), complete setup
+(§3, with the new public key), configure the machine (§4), verify and retry
+the §5 hand-off.
