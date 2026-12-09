@@ -1,0 +1,6 @@
+#!/bin/sh
+# passbolt-client pre-commit hook: run the scrub gate over the whole repository.
+# Enable once per clone:  git config core.hooksPath .githooks
+# A hook can be skipped with --no-verify, so also run the gate by hand before a push:
+#   python3 passbolt-client/scripts/scrub_check.py
+python3 "$(git rev-parse --show-toplevel)/scripts/scrub_check.py" "$(git rev-parse --show-toplevel)" || exit 1

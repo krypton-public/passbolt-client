@@ -5,6 +5,9 @@
 > and never commit.
 
 Store, find, share and rotate secrets in a Passbolt vault from an agent.
+This skill is its own repository; installing and running a server is the
+sibling skill `passbolt-server`, a separate repository installed beside
+this one.
 Installing and running a server is the sibling skill `passbolt-server`; an
 account on the server is created by an admin (`references/agent-onboarding.md`).
 

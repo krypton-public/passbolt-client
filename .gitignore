@@ -1,0 +1,16 @@
+# Never commit anything that could hold a secret or identify an installation.
+*.env
+.env
+*.toml
+*.asc
+*.gpg
+*.key
+*.pem
+*.crt
+*.p12
+passphrase*
+backups/
+data/
+__pycache__/
+*.pyc
+.venv/
