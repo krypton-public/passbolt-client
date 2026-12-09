@@ -45,6 +45,7 @@ the global `--config` flag and carry it on every call for that account
 (`agent-onboarding.md` §4):
 
 ```bash
+mkdir -p ~/.config/go-passbolt-cli      # the tool does not create it
 passbolt configure \
   --serverAddress https://passbolt.example.com \
   --userPrivateKeyFile ~/.config/hermes-passbolt/private-key.asc \

@@ -36,6 +36,10 @@ account on the server is created by an admin (`references/agent-onboarding.md`).
    chmod 600 ~/.config/hermes-passbolt/env
    ```
 
+   This step and the two after it are for this machine's FIRST account. An
+   agent account handed its own key, or any second account, is set up by
+   `references/agent-onboarding.md` instead (sections 3 and 4).
+
    Fill in every `<...>` placeholder in that file. An agent's terminal has no
    tty, where an editor blocks, so write the values without one (two of the
    settings shown; set the rest the same way):

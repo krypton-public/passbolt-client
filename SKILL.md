@@ -245,6 +245,9 @@ delete the old one: `passbolt_api.py create <name> --generate`, then
 `passbolt_api.py get <new-id>` (it decrypts), then
 `passbolt_share.py share --user <user> --type <n> <new-id>`, then
 `passbolt_api.py delete <old-id>` (follow-up GET 404). Never delete first.
+The new entry is created at the top level whatever folder the old one was
+in: move it when it must stay there (`references/client-quirks.md`,
+"Folders").
 
 **Delete.** `delete <id>` or `passbolt delete resource --id <full-uuid>`.
 A follow-up GET must return 404.

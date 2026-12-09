@@ -44,6 +44,7 @@ gpg --batch --pinentry-mode loopback \
 echo "$FPR"    # 40 hex characters; goes into PASSBOLT_FINGERPRINT
 ```
 
+
 Notes:
 
 - Every gpg line above carries `--batch --pinentry-mode loopback
@@ -61,6 +62,12 @@ Notes:
   fingerprint stays the same.
 - Use a passphrase different from every other password the agent uses; the
   string that opens the vault should not also be a login password.
+- A key handed to you instead of generated here: read its fingerprint from the
+  key file, which needs no keyring (the value goes into `PASSBOLT_FINGERPRINT`):
+
+```bash
+gpg --show-keys --with-colons <key file> | awk -F: '/^fpr/{print $10; exit}'
+```
 
 ## 2. Create the account (admin)
 
@@ -80,12 +87,13 @@ from any HTTP client. Afterwards the user's `active` flag is 1, a `gpgkeys`
 row appears, the register token is consumed, and the account logs in through
 the normal OpenPGP flow.
 
-The HTTP client here is on the same host as the browser, so give it the same
-name resolution first: when there is no DNS for the server name, add the
-`/etc/hosts` line pointing at the proxy that `../passbolt-server/server/README.md` first start
-step 5 describes — the curl lines below are not the browser, and without the
-entry each one stops at `curl: (6) Could not resolve host` before any
-request reaches the server.
+The server's name must resolve from this machine before any request can
+reach it (`getent hosts <server name>`); otherwise every curl below stops
+at `curl: (6) Could not resolve host`. Get the server's address from whoever
+runs the server, and never guess it. When the name has no DNS entry, add one
+line to `/etc/hosts`: `<address> <server name>`. (The machine that hosts the
+server itself needs the same line; the server skill's install page
+describes it there.)
 
 ```bash
 # 1. The key must exist first: generate per §1 (no expiry), then:
@@ -170,6 +178,9 @@ files: the flat defaults belong to the machine's first account (§1).
   (`SKILL.md`, "Local config").
 - **Go CLI:** it has a global `--config` flag, so the second account gets its
   own file instead of overwriting `~/.config/go-passbolt-cli/go-passbolt-cli.toml`.
+  Create the folder first (`mkdir -p ~/.config/go-passbolt-cli`): the tool
+  does not create it, and `configure` then fails with `Error: writing
+  Config: … no such file or directory`.
   A `--config` path that does not exist is not an error of its own: the
   command then fails with `Error: serverAddress is not defined`. Check the
   path:
