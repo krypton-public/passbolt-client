@@ -66,7 +66,7 @@ Notes:
   key file, which needs no keyring (the value goes into `PASSBOLT_FINGERPRINT`):
 
 ```bash
-gpg --show-keys --with-colons <key file> | awk -F: '/^fpr/{print $10; exit}'
+gpg --show-keys --with-colons ~/.config/hermes-passbolt/agent/private-key.asc | awk -F: '/^fpr/{print $10; exit}'
 ```
 
 ## 2. Create the account (admin)
