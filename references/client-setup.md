@@ -50,6 +50,9 @@ passbolt configure \
   --serverAddress https://passbolt.example.com \
   --userPrivateKeyFile ~/.config/hermes-passbolt/private-key.asc \
   --userPassword "$(cat ~/.config/hermes-passbolt/passphrase.txt)"
+  # The Go tool takes the passphrase only as an argument: for the moment of
+  # this command it is in the process list, and it is then kept in cleartext
+  # in the settings file (mode 0600). Run this on the account's own machine.
 chmod 600 ~/.config/go-passbolt-cli/go-passbolt-cli.toml
 ```
 

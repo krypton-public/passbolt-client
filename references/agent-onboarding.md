@@ -190,6 +190,9 @@ files: the flat defaults belong to the machine's first account (§1).
     --serverAddress https://your-server.example.com \
     --userPrivateKeyFile ~/.config/hermes-passbolt/agent/private-key.asc \
     --userPassword "$(cat ~/.config/hermes-passbolt/agent/passphrase.txt)"
+    # the Go tool takes the passphrase only as an argument: it is in the
+    # process list for this one command, then kept in cleartext in its
+    # settings file (mode 0600) — run this on the agent's own machine.
     # --tlsSkipVerify only for a self-signed lab cert; the CLI derives the
     # user from the key file — configure has no --user/--userFingerprint flag.
   chmod 600 ~/.config/go-passbolt-cli/agent.toml
@@ -238,7 +241,7 @@ config (no selector) before sharing anything v5 to it:
 
 ```bash
 ~/.venvs/passbolt/bin/python scripts/passbolt_share.py fix-metadata-key --user <agent> --out repaired.json
-~/.venvs/passbolt/bin/python scripts/passbolt_share.py fix-metadata-key --user <agent> --post
+~/.venvs/passbolt/bin/python scripts/passbolt_share.py fix-metadata-key --user <agent> --post   # builds the copy again itself
 shred -u repaired.json
 ```
 
