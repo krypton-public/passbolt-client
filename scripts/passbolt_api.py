@@ -798,7 +798,12 @@ class PassboltClient:
         r = self.session.put(f"{self.base_url}/share/resource/{resource_id}.json",
                              json=payload, headers=self.csrf_headers())
         if r.status_code != 200:
-            raise RuntimeError("share failed (HTTP %d): %s" % (r.status_code, r.text[:300]))
+            # ONE line, bounded well past the error entries: the already-shared
+            # 400 carries permission_unique at ~315 chars, which a short cut
+            # would hide mid-field.
+            detail = " ".join(r.text.split())
+            raise RuntimeError("share failed (HTTP %d): %s"
+                               % (r.status_code, detail[:2000]))
         if not self.user_has_access(resource_id, uid):
             raise RuntimeError("share returned 200 but no permission row appeared")
         return perm_type

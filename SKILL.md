@@ -97,7 +97,7 @@ Install: `references/client-setup.md`.
 passbolt list resource                                   # all
 passbolt list resource --filter "Name.contains('Google')" # CEL syntax
 passbolt list resource --filter "matches(name, 'demo.erp')"  # regex on name
-passbolt list resource -j                                # JSON, for scripts (a key-saving run prints a stderr note after the array — see v5 notes)
+passbolt list resource -j                                # JSON, for scripts (a key-saving run prints a stderr note after the array — see "What to expect from it on a v5 server", bullet 4, and `references/sharing.md`, "Sharing many resources")
 passbolt get resource --id <full-uuid>                   # decrypts the password
 passbolt delete resource --id <full-uuid>
 ```
@@ -125,7 +125,7 @@ subprocess.run(["sh", "-c", 'echo "${#PW} characters reached the child process"'
 EOF
 ```
 (A name this account cannot decrypt matches nothing — the blank-name case
-the first bullet below covers: resolve the id with
+the fourth bullet below covers: resolve the id with
 `passbolt list resource --filter`, then `get_secret("<uuid>")` in the same
 one process.)
 
@@ -158,6 +158,7 @@ permission audits, metadata-key repair.
 ```bash
 P=~/.venvs/passbolt/bin/python
 $P scripts/passbolt_api.py me | list | search <query> | get <id> | delete <id>
+$P scripts/passbolt_api.py check-secret <id> --expect-file <file> | --expect-stdin   # compare in-process: match (exit 0) / NO MATCH (exit 1); neither password printed
 $P scripts/passbolt_api.py users | list-groups | list-folders | folder-perms <folder-id>
 $P scripts/passbolt_api.py permissions <resource-id> | group-members <group-id>
 $P scripts/passbolt_api.py create-group <name>          # acting account as manager — group creation is admin-only on CE 5.18: a non-admin answers a bare HTTP 403
@@ -195,7 +196,10 @@ concluding the credential does not exist: the Python client cannot show a
 name it cannot decrypt. To hand a secret to a command without printing
 it, set an environment variable to `passbolt://<resource-id>` and run the
 command through `passbolt exec -- <command>`: the Go CLI puts the secret into
-that one process and the shell keeps only the reference.
+that one process and the shell keeps only the reference. Only an exported
+variable reaches the child — a plain `REF=…` assignment without `export`
+leaves it empty and the run reports `0 characters reached the child process`,
+exit 0.
 
 **Create.** `create <name> --generate` makes the password in-process and
 never prints it. To store an existing one, use `--password-file` or
