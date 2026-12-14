@@ -94,10 +94,13 @@ anything that matters on your version.
   the WHOLE vault — `list` exits 1 with a jsonschema error
   (`at '/name': maxLength: got <n>, want 255`) and no output, which also
   blocks the symptom-B session-key fetch, so newer resources stay nameless
-  in the Python client until the long name is gone. Once such a row
+  in the Python client until the long name is gone.  Once such a row
   exists: shorten its name with the raw PUT
   (`references/v5-resource-model.md`, "Updating a resource") or delete the
-  resource, then `passbolt list resource` works again.
+  resource, then `passbolt list resource` works again. A name that is
+  **null** in the stored metadata breaks `list` the same way with
+  `at '/name': got null, want string` — repair it with the same raw PUT,
+  carrying a real name.
 - `list resource --filter` takes CEL expressions such as
   `Name.contains('x')` or `matches(name, 'x')`. CEL takes no SQL-style
   quote doubling (`'it''s'` is a parser error: `Syntax error: extraneous
