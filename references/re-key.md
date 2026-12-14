@@ -6,7 +6,7 @@ compromised, or on scheduled hygiene: give the account a NEW keypair. This is
 different from `SKILL.md`'s **Rotate.** (which rotates one resource's secret
 VALUE). Here the IDENTITY changes.
 
-The policy (Rule 8): a new keypair and re-shares from the other members. Never
+The policy (Rule 9): a new keypair and re-shares from the other members. Never
 account recovery, never SSO — a lost or exposed key is re-keyed, not recovered
 through the server. Examples here use reserved documentation values only.
 
@@ -93,5 +93,5 @@ rotated or re-fetched after R6.
 **R9. Verify and clean up.** `me` prints the NEW user id and fingerprint; one
 re-shared secret decrypts; the old account shows Deleted in `users_index`.
 On the admin machine, shred any staging copy of the new key or setup
-material — the private key never travels to the admin (Rule 8), and the
+material — the private key never travels to the admin (Rule 9), and the
 public half and token are still account material.
