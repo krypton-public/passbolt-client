@@ -143,8 +143,9 @@ assert r.status_code == 200, r.text[:300]
 3. Decrypt the metadata with that session key:
 
    ```bash
+   SESSION_KEY=...   # the item's session_key value from step 2 above
    gpg --batch --yes --pinentry-mode loopback \
-       --override-session-key "<session key>" --decrypt metadata.pgp
+       --override-session-key "$SESSION_KEY" --decrypt metadata.pgp
    ```
 
    GPG exits non-zero when the message carries a signature from an untrusted

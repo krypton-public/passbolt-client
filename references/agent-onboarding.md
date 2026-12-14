@@ -134,7 +134,7 @@ Verify before trusting it:
 #    Active yes / Deleted no (the listing includes tombstones of deleted
 #    accounts — a deleted row is not a completed setup).
 docker exec passbolt-passbolt-1 su -s /bin/bash www-data -c \
-  '/usr/share/php/passbolt/bin/cake passbolt users_index' | grep <new-account email>
+  '/usr/share/php/passbolt/bin/cake passbolt users_index' | grep "<new-account email>"
 
 # 2. The register token was consumed. In the authentication_tokens table
 #    (NOT the user's own account row — that one goes to active 1 at
