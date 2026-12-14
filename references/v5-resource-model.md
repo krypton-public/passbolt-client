@@ -135,8 +135,11 @@ assert r.status_code == 200, r.text[:300]
 
 1. `GET /resources/{id}.json` gives the encrypted metadata.
 2. Find the resource's session key in `GET /metadata/session-keys.json`. Each
-   entry is an OpenPGP message that decrypts, with your key, to JSON holding
-   `session_keys`, each with a `foreign_id` (the resource id) and the key.
+   entry is an OpenPGP message in the row's **`data`** field (not
+   `armored_key`) that decrypts, with your key, to JSON
+   `{"object_type", "session_keys": [...]}`; each item is
+   `{foreign_id, foreign_model, modified, session_key}` — the key field is
+   **`session_key`** (not `key`). Match `foreign_id` to the resource id.
 3. Decrypt the metadata with that session key:
 
    ```bash

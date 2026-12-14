@@ -109,11 +109,21 @@ Both must answer without an auth prompt.
 |---|---|
 | `400 There is no user associated with this key. User not found.` | The account exists but setup was not completed, or the wrong key was configured. Finish setup in the browser first (`agent-onboarding.md`). |
 | `Stage 1 failed: HTTP 500` | The server cannot use its own key. Server-side problem: `../passbolt-server/server/keyring-recovery.md`. |
-| Certificate error from one tool but not the other | The tools use different trust stores. Import the server certificate's signing CA into the system store (Debian-style: copy the CA into `/usr/local/share/ca-certificates/` as a `.crt`, run `update-ca-certificates`), or into the browser's own store. Turning verification off is a last resort for a lab server. |
+| Certificate error from one tool but not the other | The tools use different trust stores. Import the server certificate's signing CA into the system store (Debian-style: copy the CA into `/usr/local/share/ca-certificates/` as a `.crt`, run `update-ca-certificates`) — that fixes curl and the Go CLI. The Python client does NOT follow it: httpx trusts its own bundle (certifi), so point it at the system bundle with `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt`, which can sit as one more line in `~/.config/hermes-passbolt/env` (every `KEY=VALUE` line there loads into the environment). Turning verification off is a last resort for a lab server. |
 | Prompted for a passphrase each run | GPG agent is not caching it. Set `default-cache-ttl` in `~/.gnupg/gpg-agent.conf`, or keep using the passphrase file the scripts read. |
 | `PASSBOLT_URL is not set` | The config file is missing or not at `~/.config/hermes-passbolt/env`. With no file, the scripts fall back to the Go CLI toml's server address. |
 
 ## Where secrets live on this machine
+
+Everything named in this section lives OUTSIDE the skill: the config
+directory, the Python environment holding the client's libraries, the GPG
+keyring entry, and any imported system CA. A recreated container or rebuilt
+runtime loses all four, and a box missing any of them fails `me`
+cryptically. Rebuild in this order: re-import the key
+(`passbolt_api.py import-key`), re-install the client libraries, re-import
+the CA (`update-ca-certificates`), then confirm `~/.config/hermes-passbolt/env`
+still has its values — it sits under `~/.config/`, which most rebuilds leave
+alone, but verify rather than assume.
 
 | File | Holds | Protect it |
 |---|---|---|

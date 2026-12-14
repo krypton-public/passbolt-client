@@ -10,6 +10,17 @@ anything that matters on your version.
   prints what is missing.
 - TLS verification is on by default. `PASSBOLT_VERIFY_SSL=false` is for a lab
   server with a self-signed certificate only.
+- The Python client's httpx verifies against certifi's own CA bundle, not the
+  system store: on a server whose certificate comes from a private or
+  intermediate CA (one that curl already trusts), it can answer
+  `CERTIFICATE_VERIFY_FAILED` anyway. Point it at the system bundle with
+  `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt` — one more `KEY=VALUE`
+  line in `~/.config/hermes-passbolt/env` loads it into the environment.
+- The `register_user` setup link carries a UUID-shaped token (dashes
+  included): parse it with a full-UUID pattern or split on the literal
+  `/setup/start/<user-id>/` markers — a pattern that stops at the first dash
+  yields a truncated token, and the setup POST then fails with a bare 4xx
+  that names nothing useful.
 - `list` shows a placeholder name for a resource this account has no session key
   for: expected, not corruption. Use the Go CLI or the UUID. The Go CLI's
   own `list` can leave such rows out altogether, with no `Saved N session
@@ -44,7 +55,12 @@ anything that matters on your version.
   visible comes back in one go (checked at 30 and at 55 resources on CE
   5.18).
 - A key that is not in the GPG keyring gives a decryption error at login. Run
-  `passbolt_api.py import-key` first.
+  `passbolt_api.py import-key` first. After any key or fingerprint CHANGE
+  (an identity re-key: `references/re-key.md`), run `import-key` again
+  before the next secret operation: python-gnupg keeps serving the old
+  subkey set until the keyring refreshes, and `check-secret` and decrypt
+  then fail `NO_SECKEY` on the NEW encryption subkey even though the key
+  files are correct.
 - Database dumps of OpenPGP data show the line breaks as literal `\n`
   sequences. Turn them back into real line breaks before parsing.
 

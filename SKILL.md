@@ -1,7 +1,7 @@
 ---
 name: passbolt-client
 description: "Store, find, share or debug secrets in a Passbolt vault."
-version: 1.3.0
+version: 1.4.0
 author: public-ai-skills contributors
 license: WTFPL-2.0
 platforms: [linux]
@@ -289,6 +289,9 @@ delete the old one: `passbolt_api.py create <name> --generate`, then
 `passbolt_api.py get <new-id>` (it decrypts), then
 `passbolt_share.py share --user <user> --type <n> <new-id>`, then
 `passbolt_api.py delete <old-id>` (follow-up GET 404). Never delete first.
+That rotates one resource's secret VALUE. Re-keying an account's IDENTITY
+(new keypair, delete + re-register, re-shares) is a different procedure:
+`references/re-key.md`.
 The new entry is created at the top level whatever folder the old one was
 in: move it when it must stay there (`references/client-quirks.md`,
 "Folders"). To change only the password and keep the entry, the Go tool cannot

@@ -5,6 +5,13 @@
 > and never commit.
 
 Store, find, share and rotate secrets in a Passbolt vault from an agent.
+
+Hermes Agent is one such agent framework (its "skills" are markdown
+procedure packs loaded from a skills directory at run time); nothing here is
+tied to it — the scripts are plain Python 3 (the
+`~/.venvs/passbolt/bin/python` in the examples is just an interpreter with
+the client's `gnupg`/`requests` libraries; any Python 3 with those works,
+and `passbolt` is the separately installed go-passbolt-cli).
 This skill is its own repository; installing and running a server is the
 sibling skill `passbolt-server`, a separate repository installed beside
 this one.
@@ -28,6 +35,10 @@ account on the server is created by an admin (`references/agent-onboarding.md`).
    mkdir -p ~/.hermes/skills/passbolt-client
    cp -r README.md SKILL.md LICENSE references scripts config ~/.hermes/skills/passbolt-client/
    ```
+
+   Or `git clone <this-repo> ~/.hermes/skills/passbolt-client` instead and
+   `git pull` for updates — the copy list above is for installs without git,
+   and a clone sidesteps the list going stale as the tree grows.
 
 2. Create your local config and protect it:
 
@@ -64,15 +75,18 @@ account on the server is created by an admin (`references/agent-onboarding.md`).
    `references/client-setup.md`.
 
 4. Smoke test, read-only (use the Python that has the client's libraries;
-   system `python3` has no `gnupg` module):
+   system `python3` has no `gnupg` module). `scripts/doctor.py` runs these
+   checks and the scrub gate in one shot, adding the create/get/delete
+   round trip only with `--write`:
 
    ```bash
    passbolt list resource | head -3
    ~/.venvs/passbolt/bin/python scripts/passbolt_api.py me
    ```
 
-   Both should answer without an auth error once client-setup §3 has run
-   with a real account and key. On a fresh install, before
+   Both should answer without an auth error once client-setup §1–§2 have put
+   the account key in the keyring and the config is filled (on an account
+   completed through `references/agent-onboarding.md` §3). On a fresh install, before
    `passbolt configure`, the Go CLI answers `Error: serverAddress is not
    defined` and the Python client names its first unmet prerequisite — a
    config value it could not read, or `the key <fingerprint> is not in the
@@ -113,6 +127,15 @@ self-signed certificate).
 
 ## Security notes
 
+- TLS verification stays on. For a server whose certificate comes from a
+  private or intermediate CA — the normal case for a self-hosted install,
+  not a lab — import that CA into the system trust store (Debian-style:
+  `/usr/local/share/ca-certificates/*.crt` + `update-ca-certificates`) and
+  point the Python client at the system bundle with
+  `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt`
+  (`references/client-setup.md`, the trust-store row). `--tlsSkipVerify`
+  and `PASSBOLT_VERIFY_SSL=false` are for lab servers with self-signed
+  certificates only.
 - Your local config, private key file and Go CLI config
   (`~/.config/go-passbolt-cli/go-passbolt-cli.toml`) hold your private key or
   passphrase in plaintext. Treat them like passwords: mode 600, never copied,
@@ -122,6 +145,13 @@ self-signed certificate).
   its `find` line must print nothing.
 - `SKILL.md` sets out the rules: one secret per process, resource UUIDs
   only in notes or transcripts.
+
+## Exercised in anger
+
+The flows here have been driven against a CE 5.18 server behind a private
+intermediate CA — including a full agent identity re-key with re-shares
+(`references/re-key.md`), in-place vault secret re-seals, and the metadata
+hand-off — with the scrub gate clean at every step.
 
 ## License
 

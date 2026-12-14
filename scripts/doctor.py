@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""doctor.py — one-shot health check for a Passbolt agent setup.
+
+Runs SKILL.md's Verification list non-destructively and prints PASS/FAIL per
+check. Run it with the Python that has the client's libraries (the same one
+you use for passbolt_api.py).
+
+  python3 scripts/doctor.py                # read-only checks (1, 2, 5)
+  python3 scripts/doctor.py --write        # + the create/get/delete round-trip (3)
+  python3 scripts/doctor.py --write --share <user>   # + the share check (4)
+
+Exit 0 = every selected check passed.
+"""
+import argparse
+import hashlib
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+results = []
+
+
+def check(name, ok, note=""):
+    results.append((name, bool(ok), note))
+    print("%-4s %-28s %s" % ("PASS" if ok else "FAIL", name, note[:90]))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--write", action="store_true",
+                    help="also run the create/get/delete round-trip")
+    ap.add_argument("--share", metavar="USER",
+                    help="also share the round-trip resource to USER and audit it "
+                         "(needs --write)")
+    args = ap.parse_args()
+    if args.share and not args.write:
+        ap.error("--share needs --write")
+
+    # 1. config loads and the identity is the one you expect
+    try:
+        from passbolt_api import PassboltClient, load_config
+        load_config()
+        client = PassboltClient()
+        client.login()
+        me = client.get_current_user()
+        check("config + login", True, "logged in as %s" % (me.get("username") or me.get("id")))
+    except Exception as exc:
+        check("config + login", False, str(exc)[:90])
+        print("\nwithout a login nothing else can be checked; fix the config first")
+        return 1
+
+    # 2. both clients authenticate
+    try:
+        r = subprocess.run(["passbolt", "list", "resource"], capture_output=True,
+                           text=True, timeout=60)
+        if r.returncode == 0 and r.stdout.strip():
+            check("Go CLI auth", True, "exit 0, %d bytes of table" % len(r.stdout))
+        else:
+            # `list` breaks vault-wide on a >255-char resource name (client-quirks):
+            # probe auth with a get on a well-formed but nonexistent id instead —
+            # auth passes if the server answers with a not-found class error.
+            fake = "-".join(["0" * 8, "0" * 4, "4" + "0" * 3, "8" + "0" * 3, "0" * 12])
+            g = subprocess.run(["passbolt", "get", "resource", "--id", fake],
+                               capture_output=True, text=True, timeout=60)
+            err = (g.stderr or g.stdout).lower()
+            auth_ok = g.returncode != 0 and ("404" in err or "not found" in err
+                                             or "does not exist" in err)
+            check("Go CLI auth", auth_ok,
+                  "list is broken (long name in vault, client-quirks); "
+                  "get-probe says auth %s" % ("passes" if auth_ok else "FAILED"))
+    except FileNotFoundError:
+        check("Go CLI auth", False, "passbolt CLI not on PATH")
+    except Exception as exc:
+        check("Go CLI auth", False, str(exc)[:90])
+
+    # 3. round trip (opt-in: it writes)
+    rid = None
+    if args.write:
+        try:
+            made = client.create_resource("doctor round trip", "doctor-round-trip-value")
+            rid = made["id"]
+            got = client.get_secret(rid)["password"]
+            same = hashlib.sha256(got.encode()).hexdigest() == \
+                hashlib.sha256(b"doctor-round-trip-value").hexdigest()
+            check("round trip", same, "created, read back byte-exact=%s" % same)
+        except Exception as exc:
+            check("round trip", False, str(exc)[:90])
+    else:
+        print("skip round trip            (needs --write)")
+
+    # 4. share is real (opt-in)
+    if args.share:
+        try:
+            from passbolt_api import PERM_READ
+            rec = client.resolve_user(args.share)
+            client.share_resource(rid, rec, PERM_READ)
+            rows = client.audit_access(rec["id"] if isinstance(rec, dict) else rec)
+            hits = [x for x in rows if (x.get("id") if isinstance(x, dict) else x) == rid]
+            check("share is real", bool(hits),
+                  "shared to %s and found in its audit" % args.share)
+        except Exception as exc:
+            check("share is real", False, str(exc)[:90])
+    else:
+        print("skip share check           (needs --write --share USER)")
+
+    # 5. the scrub gate is clean for this repo
+    try:
+        r = subprocess.run([sys.executable, os.path.join(HERE, "scrub_check.py")],
+                           capture_output=True, text=True, timeout=60)
+        check("scrub gate", r.returncode == 0 and "SCRUB CLEAN" in r.stdout,
+              (r.stdout.strip().splitlines() or ["no output"])[-1])
+    except Exception as exc:
+        check("scrub gate", False, str(exc)[:90])
+
+    # the round-trip resource is deleted either way
+    if rid:
+        try:
+            client.delete_resource(rid)
+        except Exception:
+            pass
+
+    failed = [n for n, ok, _ in results if not ok]
+    print("\n%d checks, %d failed" % (len(results), len(failed)))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
