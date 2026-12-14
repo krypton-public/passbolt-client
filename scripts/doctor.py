@@ -14,8 +14,12 @@ Exit 0 = every selected check passed.
 import argparse
 import hashlib
 import os
+import signal
 import subprocess
 import sys
+
+# die quietly when a downstream pipe closes (doctor.py | head), like other CLIs
+signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
