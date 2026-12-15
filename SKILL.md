@@ -1,7 +1,7 @@
 ---
 name: passbolt-client
 description: "Store, find, share or debug secrets in a Passbolt vault."
-version: 1.4.12
+version: 1.4.13
 author: public-ai-skills contributors
 license: WTFPL-2.0
 platforms: [linux]
@@ -38,7 +38,9 @@ credential the human can read off their own screen.
    answered by listing names and URIs. Only `get` reads a password, and only
    for the secret about to be used. `get` prints it, so run it only where its
    output is not kept; to confirm that a stored password is the one you expect,
-   `check-secret` compares it in-process and prints the result alone.
+   `check-secret` compares it in-process and prints the result alone. To read
+   an entry's description, username or URI without the password, use the form
+   under "Python client" in `references/client-quirks.md`.
 4. **OpenPGP authentication only.** Passbolt signs in with the user's key;
    there is no password login to fall back on.
 5. **Never run `gpg` inside the Passbolt application container.** It

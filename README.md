@@ -53,7 +53,9 @@ this one; an account on the server is created by an admin
    agent account handed its own key, or any second account, is set up by
    `references/agent-onboarding.md` instead (sections 3 and 4).
 
-   Fill in every `<...>` placeholder in that file. An agent's terminal has no
+   Fill in every `<...>` placeholder in that file. A file that came
+already filled (an operator delivered it) has none: skip this step —
+the lines below would replace a working value with the placeholder. An agent's terminal has no
    tty, where an editor blocks, so write the values without one (two of the
    settings shown; set the rest the same way):
 
