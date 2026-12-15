@@ -139,8 +139,7 @@ anything that matters on your version.
   EOF`), with an open idle one it waits forever. Either way there is no
   export. The
   CLI takes the password only there or on the command line, where the
-  shell history and the process list can see it (`SKILL.md`, "When
-  something is wrong"): use a throwaway one and remove the file at once.
+  shell history and the process list can see it (`SKILL.md`, "Create"): use a throwaway one and remove the file at once.
 
 ## The API
 
@@ -154,8 +153,8 @@ anything that matters on your version.
 
 ## Uploading a user avatar
 
-The user update call rejects multipart form data on a PUT with 400 "Some
-user data should be provided". Send the same data as a POST with curl, using
+The user update call rejects multipart form data on a PUT with 400 "Bad Request", and an empty
+or id-only JSON body with 400 "Some user data should be provided.". Send the same data as a POST with curl, using
 the session cookie and CSRF token from a logged-in client:
 
 ```bash
@@ -287,8 +286,8 @@ curl -s -X POST \
   404), so a later re-add of the same person needs the secrets again — the
   script re-encrypts and sends them in the same re-add call, and the raw
   re-add without `secrets` answers the `groups_users[0].secrets.all_missing`
-  400 above. Removing the last manager is refused with 400 "Cannot delete
-  the last group manager."
+  400 above. Removing the last manager is refused with 400 "Could not validate
+group data." and the row is kept
 - `passbolt delete group --id <group-id> -y` deletes the group; a group
   manager may run it too — deletion is not admin-only (exit 0, silent on
   success; confirm with `passbolt_api.py list-groups` or a re-read).

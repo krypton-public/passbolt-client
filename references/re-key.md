@@ -56,6 +56,11 @@ docker exec passbolt-passbolt-1 su -s /bin/bash www-data -c \
    -u agent@example.com -f Agent -l Name -r user'
 ```
 
+The block is labelled `(admin)`: when the shell's default Go CLI config is
+not an administrator's, select one with `--config
+~/.config/go-passbolt-cli/<admin>.toml` on that line
+(`references/client-setup.md`, a second account).
+
 The command prints a `setup/start/<new-user-id>/<token>` link; the token is
 UUID-shaped (the parsing note: `references/agent-onboarding.md` §2). Save the
 NEW user id — it is not the old one.

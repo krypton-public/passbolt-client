@@ -257,8 +257,12 @@ HERMES_PASSBOLT_CONFIG=~/.config/hermes-passbolt/agent.env \
 # "no": continue with the hand-off.
 ```
 
-Only when the check printed `no`, give it a copy. Run this with the ADMIN's
-config (no selector) before sharing anything v5 to it:
+Only when the check printed `no`, give it a copy. Run this with a key holder's
+config before sharing anything v5 to it. When the machine's default settings
+file is another account's, select the key holder's for the command
+(`HERMES_PASSBOLT_CONFIG=~/.config/hermes-passbolt/<account>.env`, `SKILL.md`,
+"Local config"). This includes the machine's first account when it was set
+up before the server was bootstrapped — the check says `no` for it too:
 
 ```bash
 ~/.venvs/passbolt/bin/python scripts/passbolt_share.py fix-metadata-key --user <agent> --out repaired.json

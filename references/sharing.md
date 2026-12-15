@@ -193,7 +193,7 @@ the role of a member who is already in the group (that answers
 existing member with the Go CLI's
 `passbolt update group --id <group-id> --manager <user-id>`
 (`references/client-quirks.md`, "Groups"),
-`group-remove <group-id> <user>` takes a member out, `group-members <group-id>` reads the rows back. The Go CLI's own membership flags work
+`group-remove <group-id> <user>` takes a member out, `group-members <group-id>` reads the rows back. A 400 `Could not validate group data.` on `group-add`, with nothing changed, was seen when the group holds a resource at update permission (type 7) and the member still carries a secret row for it from a share that was withdrawn; the same call succeeds when the group holds that resource at read (type 1), or the member has no leftover row. The Go CLI's own membership flags work
 the same way (`references/client-quirks.md`, "Groups" carries every form
 and error string). The group is deleted with the Go CLI: `passbolt delete
 group --id <group-id> -y` — a group MANAGER may run it too, not only an

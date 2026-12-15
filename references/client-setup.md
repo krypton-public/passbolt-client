@@ -75,7 +75,7 @@ next to it. It needs two Python packages (`httpx` and `python-gnupg`; add
 shows) and a GPG keyring that holds your key:
 
 ```bash
-sudo apt install -y gnupg                       # or your system's equivalent
+sudo apt install -y gnupg python3-venv                       # or your system's equivalent
 python3 -m venv ~/.venvs/passbolt               # keep it out of the system Python
 ~/.venvs/passbolt/bin/pip install httpx python-gnupg
 ```
@@ -109,7 +109,7 @@ Both must answer without an auth prompt.
 | Symptom | Cause and fix |
 |---|---|
 | `The virtual environment was not created successfully because ensurepip is not available` | The system Python has no venv module. On Debian and Ubuntu: `sudo apt install -y python3-venv` (the `-y` matters: without a terminal the install prompt aborts the install), remove the half-made `~/.venvs/passbolt`, and re-run the `python3 -m venv` line. |
-| `400 There is no user associated with this key. User not found.` | The account exists but setup was not completed, or the wrong key was configured. Finish setup in the browser first (`agent-onboarding.md`). |
+| `400 There is no user associated with this key. User not found.` | The account exists but setup was not completed, or the wrong key was configured. Finish setup first, over plain HTTP with no browser (`references/agent-onboarding.md`, §3). |
 | `Stage 1 failed: HTTP 500` | The server cannot use its own key. Server-side problem: `../passbolt-server/server/keyring-recovery.md`. |
 | Certificate error from one tool but not the other | The tools use different trust stores. Import the server certificate's signing CA into the system store (Debian-style: copy the CA into `/usr/local/share/ca-certificates/` as a `.crt`, run `update-ca-certificates`) — that fixes curl and the Go CLI. The Python client does NOT follow it: httpx trusts its own bundle (certifi), so point it at the system bundle with `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt`, which can sit as one more line in `~/.config/hermes-passbolt/env` (every `KEY=VALUE` line there loads into the environment). Turning verification off is a last resort for a lab server. |
 | Prompted for a passphrase each run | GPG agent is not caching it. Set `default-cache-ttl` in `~/.gnupg/gpg-agent.conf`, or keep using the passphrase file the scripts read. |

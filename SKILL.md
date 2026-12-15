@@ -1,7 +1,7 @@
 ---
 name: passbolt-client
 description: "Store, find, share or debug secrets in a Passbolt vault."
-version: 1.4.11
+version: 1.4.12
 author: public-ai-skills contributors
 license: WTFPL-2.0
 platforms: [linux]
@@ -51,8 +51,8 @@ credential the human can read off their own screen.
 8. **The keys of other accounts come from the server, and the client trusts
    them as sent** (they carry no signature). Two things hold that up:
    certificate verification stays on (`PASSBOLT_VERIFY_SSL=false` is for a
-   lab server with a self-signed certificate only; any value other than a
-   plain true or false is an error, never taken as false), and the server is
+   lab server with a self-signed certificate only; true, yes, on, 1 and false, no, off, 0 are the understood words; any
+   other value is an error, never taken as false), and the server is
    the one whose address and key were checked at setup. Before the first
    share to an account, compare that account's key fingerprint with its
    owner through a channel of your own. Your operator is such a channel:
@@ -285,8 +285,7 @@ deletion purges that account's own permission rows
 (`../passbolt-server/server/admin.md`, "Users"); a creator who keeps their
 account keeps their row. To hand a resource over, share it to someone else
 first, then delete it if it should no longer exist — the delete is global
-and removes the resource for the new holder too (Verification 3: a
-follow-up read must return 404 for every account), so hand over without
+and removes the resource for the new holder too (Verification 3: the entry is deleted, and a follow-up read returns 404), so hand over without
 deleting when it must keep existing.
 
 **Rotate.** Create the new entry, verify it, move the share to it, then
