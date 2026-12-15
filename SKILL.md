@@ -1,7 +1,7 @@
 ---
 name: passbolt-client
 description: "Store, find, share or debug secrets in a Passbolt vault."
-version: 1.4.14
+version: 1.4.15
 author: public-ai-skills contributors
 license: WTFPL-2.0
 platforms: [linux]
@@ -216,8 +216,8 @@ it, set an environment variable to `passbolt://<resource-id>` and run the
 command through `passbolt exec -- <command>`: the Go CLI puts the secret into
 that one process and the shell keeps only the reference. Only an exported
 variable reaches the child — a plain `REF=…` assignment without `export`
-leaves it empty and the run reports `0 characters reached the child process`,
-exit 0.
+leaves it empty: the child sees an empty value, the run exits 0 and prints
+nothing about it.
 
 **Create.** `create <name> --generate` makes the password in-process and
 never prints it. To store an existing one, use `--password-file` or
@@ -300,7 +300,7 @@ That rotates one resource's secret VALUE. Re-keying an account's IDENTITY
 `references/re-key.md`.
 The new entry is created at the top level whatever folder the old one was
 in: move it when it must stay there (`references/client-quirks.md`,
-"Folders"). To change only the password and keep the entry, the Go tool cannot
+"Folders", has the move). To change only the password and keep the entry, the Go tool cannot
 update (`references/client-quirks.md`); the request to send is written out
 in `references/v5-resource-model.md`, "Updating a resource".
 

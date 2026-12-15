@@ -843,8 +843,10 @@ class PassboltClient:
         return True
 
     def audit_access(self, user):
-        """Which resources a user can and cannot see. Returns (shared, not_shared)
-        lists of resource dicts. Every visible resource is checked."""
+        """Which resources carry a permission row for a user directly, and which do
+        not. Returns (shared, not_shared) lists of resource dicts. Every visible
+        resource is checked. Access through a group is not counted: a resource in
+        not_shared may still be readable by the user through a group."""
         target = self.resolve_user(user)
         uid = target["id"]
         resources = self.list_resources(decrypt_names=False)

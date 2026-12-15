@@ -11,7 +11,9 @@ can see the resource, or on the server.
 ```
 
 or directly `GET /permissions/resource/<resource-id>.json`. No row for the
-user means they were never given access: share it (`references/sharing.md`).
+user means nothing was shared with them directly: a `Group: <name> -> <permission>`
+line means they read it through that group, so share it
+(`references/sharing.md`) only when the page shows neither.
 
 ## 2. Is there a secret for them?
 

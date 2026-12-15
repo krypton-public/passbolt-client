@@ -203,17 +203,21 @@ files: the flat defaults belong to the machine's first account (§1).
   path:
 
   ```bash
+  ACCT=agent   # this block's account: the name its key generation block used
   passbolt --config ~/.config/go-passbolt-cli/agent.toml configure \
     --serverAddress https://your-server.example.com \
-    --userPrivateKeyFile ~/.config/hermes-passbolt/agent/private-key.asc \
+    --userPrivateKeyFile ~/.config/hermes-passbolt/"$ACCT"/private-key.asc \
     --userPassword "$(cat ~/.config/hermes-passbolt/"$ACCT"/passphrase.txt)"
     # For a server with a self-signed certificate ADD --tlsSkipVerify to
     # the line above. It is kept in the settings file, so later calls need
-    # no flag. Without it configure still exits 0 and writes
+    # no flag. On a fresh settings file, leaving it out writes
     # tlsskipverify = false, so the list resource line below fails with
     # x509: certificate signed by unknown authority. Leave the flag out
     # when the system store trusts your server's certificate
-    # (client-setup.md, §1).
+    # (client-setup.md, §1). A file that already holds tlsskipverify = true
+    # keeps it when configure runs again without the flag: change that line
+    # to false (or remove the file and configure again) once the store trusts
+    # the certificate.
     # The Go tool takes the passphrase only as an argument: it is in the
     # process list for this one command, then kept in cleartext in its
     # settings file (mode 0600) — run this on the agent's own machine.
@@ -234,6 +238,11 @@ Log in AS THE AGENT, with its config file selected per command:
 HERMES_PASSBOLT_CONFIG=~/.config/hermes-passbolt/agent.env \
   ~/.venvs/passbolt/bin/python scripts/passbolt_api.py me
 # must print the agent's username and id
+passbolt --config ~/.config/go-passbolt-cli/agent.toml --debug list resource 2>&1 | \
+  grep -m1 -oE '"keyid":"[0-9a-f]{40}"'
+# the id printed is the key the settings file holds: this account's fingerprint in lower case.
+# Another id means the file holds another account's key — configure it again with this
+# account's key file and passphrase
 ```
 
 **Give the agent the shared metadata key (admin, once per agent).** A

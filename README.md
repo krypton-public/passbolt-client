@@ -109,8 +109,8 @@ lab server — Passbolt CE 5.18.0, image `5.18.0-1-ce`, self-signed
 certificate — these ran clean: install, client setup, the onboarding of
 second and third accounts, create, read, search, share, unshare, groups,
 folders, rotation, the identity re-key (`references/re-key.md`) and the
-troubleshooting pages. That covers every password source and every refusal
-the pages name, `check-secret` down to a one-byte difference, a share
+troubleshooting pages. That covers every refusal the pages name and every password source
+except the `printf` pipe forms (listed below as not run), `check-secret` down to a one-byte difference, a share
 without a type given, the CEL parsers, `exec` with and without an exported
 variable, group adds that re-encrypt secrets, bulk shares and shares to
 several accounts, the metadata-key repair cycle, and every configuration

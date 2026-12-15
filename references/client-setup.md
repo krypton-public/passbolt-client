@@ -103,10 +103,13 @@ and run the scripts with that interpreter.
 
 ```bash
 passbolt list resource >/dev/null && echo "Go CLI: signed in"
+passbolt --debug list resource 2>&1 | grep -m1 -oE '"keyid":"[0-9a-f]{40}"'   # the key the settings file holds
 ~/.venvs/passbolt/bin/python scripts/passbolt_api.py me
 ```
 
-Both must answer without an auth prompt.
+Both must answer without an auth prompt. The second line prints the id of the
+key in the settings file: it is this account's fingerprint in lower case;
+another id means the file holds another account's key.
 
 | Symptom | Cause and fix |
 |---|---|

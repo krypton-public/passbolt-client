@@ -91,13 +91,13 @@ secret VALUES also transited, rotate them after this
 changes no stored value.
 
 **R7. Client flip (agent machine).** Point the settings file at the new key
-file and the new fingerprint (`references/client-setup.md` §2), then:
+file and the new fingerprint (`references/client-setup.md`, "1. Go CLI (go-passbolt-cli)", for the first account; `references/agent-onboarding.md`, "4. Set up the agent's machine", for a second one), then:
 
 - **Re-run `passbolt_api.py import-key`.** python-gnupg keeps serving the
   old subkey set until the keyring refreshes; until it does, `check-secret`
   and decrypt fail `NO_SECKEY` on the NEW encryption subkey even though the
   files are correct.
-- **Re-run the Go CLI `configure`.** Its toml caches the old key material —
+- **Re-run the Go CLI `configure`** (the block under `references/agent-onboarding.md`, "4. Set up the agent's machine"). Its toml caches the old key material —
   expect a stale toml to keep failing after the fingerprint flips until the
   configure runs again.
 
