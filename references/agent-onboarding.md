@@ -109,6 +109,10 @@ server itself needs the same line; `../passbolt-server/server/README.md`,
 # from there (a fresh shell has no PASSBOLT_URL variable at all). Every
 # account on a server uses the same URL, so read whichever config exists —
 # the agent's own file first, then the machine's flat config:
+# Neither file exists yet? The client install step creates the flat one
+# (README.md step 2, or references/client-setup.md §2, first block): run that
+# block first. Only the PASSBOLT_URL line is read here, so its other values
+# can be filled in after setup.
 PASSBOLT_URL=$(grep -h '^PASSBOLT_URL=' ~/.config/hermes-passbolt/agent.env \
   ~/.config/hermes-passbolt/env 2>/dev/null | head -1 | cut -d= -f2-)
 test -n "$PASSBOLT_URL" || { echo "PASSBOLT_URL not found in the passbolt config files"; exit 1; }
