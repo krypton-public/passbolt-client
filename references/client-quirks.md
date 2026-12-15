@@ -28,7 +28,10 @@ anything that matters on your version.
 - Of this client's commands, only `get` prints a password (the Go CLI's
   `get` prints the password the same way). `search` matches names,
   usernames and URIs, not descriptions, so that searching never decrypts
-  anything, and its match is a plain substring (no regex, no quoting).
+  anything. To read a description, username or URI without printing the
+  password, use the one-process library form (`SKILL.md`, "Tools") and
+  print only those fields of what `get_secret` returned. A search's match
+  is a plain substring (no regex, no quoting).
 - `passbolt_share.py audit` prints ids with the placeholder `[no name]`: it
   does not decrypt metadata names, so match its rows by id.
 - `create` takes a single `--uri`. The raw envelope takes a whole list under

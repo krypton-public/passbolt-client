@@ -45,7 +45,7 @@ this one; an account on the server is created by an admin
    mkdir -pm 700 ~/.config/hermes-passbolt   # the -m applies to the LAST
    # component only: a newly created parent ~/.config keeps the default 755
    # (harmless — the files inside are 600 in a 700 dir — or chmod 700 ~/.config)
-   cp config/passbolt.env.example ~/.config/hermes-passbolt/env
+   cp -n config/passbolt.env.example ~/.config/hermes-passbolt/env   # -n: a settings file that already exists is kept
    chmod 600 ~/.config/hermes-passbolt/env
    ```
 

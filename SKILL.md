@@ -1,7 +1,7 @@
 ---
 name: passbolt-client
 description: "Store, find, share or debug secrets in a Passbolt vault."
-version: 1.4.8
+version: 1.4.9
 author: public-ai-skills contributors
 license: WTFPL-2.0
 platforms: [linux]
@@ -55,7 +55,9 @@ credential the human can read off their own screen.
    plain true or false is an error, never taken as false), and the server is
    the one whose address and key were checked at setup. Before the first
    share to an account, compare that account's key fingerprint with its
-   owner through a channel of your own.
+   owner through a channel of your own. Your operator is such a channel:
+   with none at hand, record the fingerprint the server shows for that
+   account and ask before the first share.
 9. **Never escrow your private key.** Do not enable, use or accept the
    account-recovery ("recovery kit", "Recover your passphrase") or SSO
    features: a recovery flow puts a wrapped copy of your OpenPGP private
@@ -98,7 +100,9 @@ environment variables override the file's values.
 
 Run every command with your terminal tool. The Python client must be the
 interpreter from its virtual environment (`references/client-setup.md`), not
-the system `python3`.
+the system `python3`. A command written as `scripts/<name>.py` runs from the
+skill's folder (the installed one, `~/.hermes/skills/passbolt-client`, or a
+clone of its repository).
 
 ## Tools
 
@@ -338,7 +342,13 @@ account with no permission row gets the 404 above
 - The Go CLI answers `x509: certificate signed by unknown authority`: it
   does not trust the server's certificate. For a lab with a self-signed
   certificate, pass `--tlsSkipVerify` (or give it to `passbolt configure`);
-  otherwise add the certificate to the system trust store.
+  otherwise add the certificate to the system trust store
+  (`references/client-setup.md`, the trust-store row). A lab server has no
+  CA file to hand you: take its certificate from the server itself with
+  `openssl s_client -connect <server>:443 </dev/null 2>/dev/null | openssl x509 > passbolt-lab.crt`
+  and import that file; verification then stays on. A Go CLI settings file
+  that already holds the skip flag keeps it: set its `tlsskipverify` line
+  to `false`.
 - Client and API details — avatar upload, folders, groups, users, permission
   calls: `references/client-quirks.md`.
 - Own server: install, accounts, backups, restore, keyring recovery and
