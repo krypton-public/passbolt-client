@@ -43,7 +43,7 @@ this one; an account on the server is created by an admin
 
    ```bash
    mkdir -pm 700 ~/.config/hermes-passbolt   # the -m applies to the LAST
-   # component only: a newly created parent ~/.config keeps the default 755
+   # component only: a newly created parent ~/.config keeps its default mode (755 or 775, by umask)
    # (harmless — the files inside are 600 in a 700 dir — or chmod 700 ~/.config)
    cp -n config/passbolt.env.example ~/.config/hermes-passbolt/env   # -n: a settings file that already exists is kept
    chmod 600 ~/.config/hermes-passbolt/env
@@ -115,8 +115,8 @@ several accounts, the metadata-key repair cycle, and every configuration
 key set, observed and unset again. The scrub gate was clean at the end of
 every session.
 
-Not run in that loop: the KeePass export without its flags (it waits for a
-terminal; `references/client-quirks.md` gives the flags), the avatar
+Not run in that loop: the KeePass export without its flags (it cannot read
+its password without them; `references/client-quirks.md` gives the flags), the avatar
 upload, the TOTP examples (they need `pyotp`, which was not installed), the
 `printf` pipe forms of the password transfer, and any server other than
 the lab server.

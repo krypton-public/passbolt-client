@@ -18,10 +18,10 @@ a `PUT` cannot carry one. The working path is **delete + re-register**, which
 mints a NEW user id. Know what that costs before starting:
 
 - The account's **private resources are deleted with it**. Export, or share
-  over and re-vault, anything that must survive (`SKILL.md`, Offboarding).
+  over and re-vault, anything that must survive (`references/agent-onboarding.md`, §6).
 - A user who is the **sole owner of shared content cannot be deleted** — the
   call answers `400 The user cannot be deleted…`. Transfer ownership first
-  (share the resource to another user as type 15: `SKILL.md`, Offboarding).
+  (share the resource to another user as type 15: `references/agent-onboarding.md`, §6).
 - Every share and permission row pointed at the old id **stops applying**.
   Re-share everything the account needs (`references/sharing.md`).
 - Resources the account OWNS in someone else's vault listing (its own
@@ -40,8 +40,12 @@ never over the old account's files.
 
 **R2. Pre-delete checklist (agent machine).** Export or move anything the
 account owns that must survive; run `passbolt_share.py audit` and save the
-share list (it is the R6 work order); note the old user id and fingerprint
-for the R9 comparison.
+share list (it is the R6 work order). The audit lists resources only, and
+the old id's other rows go with it too, so record them here as well: every
+folder the account holds a row on (`passbolt_api.py list-folders`, then
+`folder-perms <folder-id>` for each) and every group it belongs to
+(`passbolt_api.py list-groups`, then `group-members <group-id>` for each).
+Note the old user id and fingerprint for the R9 comparison.
 
 **R3. Delete + re-register (admin).**
 
@@ -73,7 +77,11 @@ If it prints `yes` but shared names stay blank, that is the stale-copy repair
 in `references/sharing.md`, not this hand-off.
 
 **R6. Re-shares (admin).** Every resource from the R2 list, minimum
-permission each. If any secret VALUES also transited, rotate them after this
+permission each; each recorded folder again by its id (`passbolt share
+folder --id <folder-id> --user <new-user-id> --type <n>`,
+`references/client-quirks.md`); the new account re-added to each recorded
+group (`passbolt_api.py group-add <group-id> <user> [--manager]`). If any
+secret VALUES also transited, rotate them after this
 (`SKILL.md`, **Rotate.**) — re-keying makes the old ACCOUNT unreachable but
 changes no stored value.
 

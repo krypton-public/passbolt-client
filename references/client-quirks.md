@@ -134,8 +134,10 @@ anything that matters on your version.
   inside the command's process only. The shell keeps the reference.
 - `passbolt export keepass -f <file.kdbx> -p <password>` exports the vault
   to a KeePass file; it writes every secret to disk, so delete the file
-  when done. Without `-p` the command prompts for that password on the
-  terminal and never returns in a shell that has none (an agent's). The
+  when done. Without `-p` the command tries to read that password from its
+  input: with none at all it exits at once (`Error: reading KeePass Password:
+  EOF`), with an open idle one it waits forever. Either way there is no
+  export. The
   CLI takes the password only there or on the command line, where the
   shell history and the process list can see it (`SKILL.md`, "When
   something is wrong"): use a throwaway one and remove the file at once.
