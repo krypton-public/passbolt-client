@@ -62,6 +62,10 @@ def main():
     ap.add_argument("--share", metavar="USER",
                     help="also share the round-trip resource to USER and audit it "
                          "(needs --write)")
+    ap.add_argument("--go-config", metavar="FILE",
+                    help="the Go CLI config file of the account being checked "
+                         "(a second account's toml); without it the Go CLI "
+                         "uses its own default config")
     args = ap.parse_args()
     if args.share and not args.write:
         ap.error("--share needs --write")
@@ -83,7 +87,8 @@ def main():
 
     # 2. both clients authenticate
     try:
-        r = subprocess.run(["passbolt", "list", "resource"], capture_output=True,
+        go = ["passbolt"] + (["--config", args.go_config] if args.go_config else [])
+        r = subprocess.run(go + ["list", "resource"], capture_output=True,
                            text=True, timeout=60)
         if r.returncode == 0 and r.stdout.strip():
             check("Go CLI auth", True, "exit 0, %d bytes of table" % len(r.stdout))
@@ -92,7 +97,7 @@ def main():
             # probe auth with a get on a well-formed but nonexistent id instead —
             # auth passes if the server answers with a not-found class error.
             fake = "-".join(["0" * 8, "0" * 4, "4" + "0" * 3, "8" + "0" * 3, "0" * 12])
-            g = subprocess.run(["passbolt", "get", "resource", "--id", fake],
+            g = subprocess.run(go + ["get", "resource", "--id", fake],
                                capture_output=True, text=True, timeout=60)
             err = (g.stderr or g.stdout).lower()
             auth_ok = g.returncode != 0 and ("404" in err or "not found" in err
@@ -126,10 +131,15 @@ def main():
             from passbolt_api import PERM_READ
             rec = client.resolve_user(args.share)
             client.share_resource(rid, rec, PERM_READ)
-            rows = client.audit_access(rec["id"] if isinstance(rec, dict) else rec)
-            hits = [x for x in rows if (x.get("id") if isinstance(x, dict) else x) == rid]
-            check("share is real", bool(hits),
-                  "shared to %s and found in its audit" % args.share)
+            # audit_access returns TWO lists: what the user can see and what it
+            # cannot; the resource must be in the first
+            shared, not_shared = client.audit_access(rec)
+            ids = [x.get("id") if isinstance(x, dict) else x for x in shared]
+            found = rid in ids
+            check("share is real", found,
+                  ("shared to %s and found in its audit" if found
+                   else "shared to %s but NOT found in its audit") % args.share
+                  + " (%d visible to the user, %d not)" % (len(shared), len(not_shared)))
         except Exception as exc:
             check("share is real", False, str(exc)[:200])
     else:

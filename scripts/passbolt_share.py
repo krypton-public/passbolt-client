@@ -10,7 +10,9 @@ A command-line front end to the permission calls of passbolt_api.py. It never
 prints a secret: it reports ids, names and permission rows.
 
   python3 passbolt_share.py resolve <user>
-      Who is <user>: id, username, email and current key fingerprint.
+      Who is <user>: id, username (the account's address on this server),
+      its email field when the server row carries one, and the current key
+      fingerprint.
 
   python3 passbolt_share.py share --user <user> --type <n> <resource-id> [<resource-id> ...]
       Give <user> access to each resource. --type is said every time:
@@ -106,7 +108,8 @@ def main(argv=None):
             u = client.resolve_user(args.user)
             print("id:               %s" % u.get("id"))
             print("username:         %s" % u.get("username"))
-            print("email:            %s" % u.get("email"))
+            if u.get("email"):   # CE 5.18 rows carry the address in username only
+                print("email:            %s" % u.get("email"))
             print("key fingerprint:  %s" % client.user_gpg_key(u).get("fingerprint", "?"))
             return 0
 

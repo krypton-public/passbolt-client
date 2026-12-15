@@ -60,7 +60,12 @@ NEW user id — it is not the old one.
 NEW public key. Verify: `users_index` shows the new row Active and the old
 row Deleted, and the register token reads `active 0`.
 
-**R5. Shared-metadata-key handoff (admin).** As the agent,
+**R5. Shared-metadata-key handoff (admin).** As the agent — through a
+settings file for the NEW account, not the live one: the live file still
+names the deleted account until R7, and a login with it answers `Stage 1
+failed: HTTP 400`. Point a second file at the new key directory and the new
+fingerprint (`references/agent-onboarding.md` §4, selected per command with
+`HERMES_PASSBOLT_CONFIG`).
 `passbolt_share.py has-metadata-key` must print `no` for a new account; then
 `fix-metadata-key --user <email> --out file` + `--post` (one-shot — a second
 `--post` answers `400 … could not be created` with an `_isUnique` complaint).

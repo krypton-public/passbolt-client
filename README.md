@@ -77,7 +77,9 @@ account on the server is created by an admin (`references/agent-onboarding.md`).
 4. Smoke test, read-only (use the Python that has the client's libraries;
    system `python3` has no `gnupg` module). `scripts/doctor.py` runs these
    checks and the scrub gate in one shot, adding the create/get/delete
-   round trip only with `--write`:
+   round trip only with `--write`; `--write --share USER` adds the share
+   check, and `--go-config FILE` names the Go CLI config file of a second
+   account:
 
    ```bash
    passbolt list resource | head -3

@@ -1,7 +1,7 @@
 ---
 name: passbolt-client
 description: "Store, find, share or debug secrets in a Passbolt vault."
-version: 1.4.5
+version: 1.4.6
 author: public-ai-skills contributors
 license: WTFPL-2.0
 platforms: [linux]

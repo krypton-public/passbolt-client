@@ -202,7 +202,10 @@ curl -s -X POST \
 - What sits in a folder: no call lists a folder's contents (the route
   `/folders/<folder-id>/resources.json` answers 404). List resources as an
   account that holds them (`GET /resources.json`; each row carries
-  `folder_parent_id`) and compare against the folder's id.
+  `folder_parent_id`) and compare against the folder's id. An account that
+  cannot see the folder still receives that id from the API, but the Go
+  CLI's `folder_parent_id` column prints blank for it: a blank there does
+  not mean the entry is outside the folder.
 
 ## Groups
 
