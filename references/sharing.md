@@ -17,7 +17,7 @@ Three things, or the recipient sees nothing or cannot read:
 
 ```bash
 ~/.venvs/passbolt/bin/python scripts/passbolt_share.py resolve <user>            # id, name, current key
-~/.venvs/passbolt/bin/python scripts/passbolt_share.py share --user <user> --type 15 <resource-id>...
+~/.venvs/passbolt/bin/python scripts/passbolt_share.py share --user <user> --type 15 <resource-id>   # more than one id: space-separated
 ```
 
 The script reads the secret, re-encrypts it to the recipient's key as
@@ -42,11 +42,13 @@ PUT /share/resource/<resource-id>.json
 }
 ```
 
-- `aro_foreign_key` must be present: the server answers 400 "aro_foreign_key
-  should not be empty" without it.
-- A payload with a permission but no secret is refused (400 "secrets of all
-  the users having access are required"); a server that accepts it leaves an
-  invisible share.
+- `aro_foreign_key` must be present (it is the id of the user or group being
+  shared with). Without it the server answers 400 "Could not validate resource
+  data.", and the body's `permissions[0].aro_foreign_key._empty` field says "The
+  identifier of the access request object should not be empty."
+- A payload with a permission but no secret is refused (400, body field
+  `secrets.secrets_provided`: "The secrets of all the users having access to the
+  resource are required."); a server that accepts it leaves an invisible share.
 
 ## When the raw share call refuses
 
@@ -135,7 +137,7 @@ that the user has no row left and the other holders are intact:
 `passbolt_api.py permissions <resource-id>` prints the rows.
 
 ```bash
-~/.venvs/passbolt/bin/python scripts/passbolt_share.py unshare --user <user> <resource-id>...
+~/.venvs/passbolt/bin/python scripts/passbolt_share.py unshare --user <user> <resource-id>   # more than one id: space-separated
 ```
 
 `unshare` refuses to withdraw a user's own resource (one they created):

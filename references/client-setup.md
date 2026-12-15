@@ -62,8 +62,10 @@ chmod 600 ~/.config/go-passbolt-cli/go-passbolt-cli.toml
   importing the signing CA into the system store.
 - `--userPrivateKeyFile` takes the armored key file; a key pasted with
   `--userPrivateKey` is replaced by the file form when both are given.
-- TOTP enforced for this user? Add to the toml:
-  `mfamode = 'noninteractive-totp'` and `mfatotptoken = '<base32 seed>'`.
+- TOTP enforced for this user? `passbolt configure` already wrote
+  `mfamode` and `mfatotptoken` lines: set them to `mfamode = 'noninteractive-totp'`
+  and `mfatotptoken = '<base32 seed>'`. Do not add a second pair — two copies of
+  a key make the file unreadable (`Error: serverAddress is not defined`).
   Keep `interactive-totp` on a terminal a person sits at; check
   `passbolt --help` for per-command MFA flags on your version.
 

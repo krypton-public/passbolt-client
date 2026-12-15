@@ -14,12 +14,14 @@ with no expiry. The key needs an encryption-capable subkey:
 
 ```bash
 umask 077
+set -e
+ACCT=agent   # this account's name: a second account sets its own here
 mkdir -pm 700 ~/.config/hermes-passbolt
-mkdir -pm 700 ~/.config/hermes-passbolt/agent   # this account's own subdir
+mkdir -pm 700 ~/.config/hermes-passbolt/"$ACCT"   # this account's own subdir
 # a passphrase file, one line. Generate it with a password manager or:
-head -c 48 /dev/urandom | base64 | tr -d '\n' > ~/.config/hermes-passbolt/agent/passphrase.txt
+head -c 48 /dev/urandom | base64 | tr -d '\n' > ~/.config/hermes-passbolt/"$ACCT"/passphrase.txt
 gpg --batch --pinentry-mode loopback \
-  --passphrase-file ~/.config/hermes-passbolt/agent/passphrase.txt \
+  --passphrase-file ~/.config/hermes-passbolt/"$ACCT"/passphrase.txt \
   --quick-generate-key "agent-name (agent account) <agent@example.com>" rsa3072 sign,cert 0
 # extract the NEW key's fingerprint with the FULL uid, never the bare email:
 # the email alone matches every older key the keyring still holds for this
@@ -31,16 +33,17 @@ gpg --batch --pinentry-mode loopback \
 FPR=$(gpg --list-secret-keys --with-colons \
   "=agent-name (agent account) <agent@example.com>" | awk -F: '/^fpr/{print $10; exit}')
 gpg --batch --pinentry-mode loopback \
-  --passphrase-file ~/.config/hermes-passbolt/agent/passphrase.txt \
+  --passphrase-file ~/.config/hermes-passbolt/"$ACCT"/passphrase.txt \
   --quick-add-key "$FPR" rsa3072 encr 0
 
 gpg --batch --pinentry-mode loopback \
-  --passphrase-file ~/.config/hermes-passbolt/agent/passphrase.txt \
-  --armor --export-secret-keys "$FPR" > ~/.config/hermes-passbolt/agent/private-key.asc
-chmod 600 ~/.config/hermes-passbolt/agent/private-key.asc
+  --passphrase-file ~/.config/hermes-passbolt/"$ACCT"/passphrase.txt \
+  --armor --export-secret-keys "$FPR" > ~/.config/hermes-passbolt/"$ACCT"/private-key.asc
+chmod 600 ~/.config/hermes-passbolt/"$ACCT"/private-key.asc
 gpg --batch --pinentry-mode loopback \
-  --passphrase-file ~/.config/hermes-passbolt/agent/passphrase.txt \
-  --armor --export "$FPR" > /tmp/agent-public-key.asc    # only this half leaves the machine
+  --passphrase-file ~/.config/hermes-passbolt/"$ACCT"/passphrase.txt \
+  --armor --export "$FPR" > /tmp/"$ACCT"-public-key.asc    # only this half leaves the machine
+[ ${#FPR} -eq 40 ] || { echo "no key was made — a step above failed"; exit 1; }
 echo "$FPR"    # 40 hex characters; goes into PASSBOLT_FINGERPRINT
 ```
 
@@ -203,7 +206,7 @@ files: the flat defaults belong to the machine's first account (§1).
   passbolt --config ~/.config/go-passbolt-cli/agent.toml configure \
     --serverAddress https://your-server.example.com \
     --userPrivateKeyFile ~/.config/hermes-passbolt/agent/private-key.asc \
-    --userPassword "$(cat ~/.config/hermes-passbolt/agent/passphrase.txt)"
+    --userPassword "$(cat ~/.config/hermes-passbolt/"$ACCT"/passphrase.txt)"
     # For a server with a self-signed certificate ADD --tlsSkipVerify to
     # the line above. It is kept in the settings file, so later calls need
     # no flag. Without it configure still exits 0 and writes

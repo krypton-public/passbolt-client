@@ -1,7 +1,7 @@
 ---
 name: passbolt-client
 description: "Store, find, share or debug secrets in a Passbolt vault."
-version: 1.4.13
+version: 1.4.14
 author: public-ai-skills contributors
 license: WTFPL-2.0
 platforms: [linux]
@@ -186,8 +186,8 @@ $P scripts/passbolt_api.py import-key
 $P scripts/passbolt_api.py create <name> --generate [--length N] [--username u --uri U --description D]
 $P scripts/passbolt_api.py create <name> --password-file F | --password-stdin [--username u ...]
 $P scripts/passbolt_share.py resolve <user>
-$P scripts/passbolt_share.py share   --user <user> --type <1|7|15> <resource-id>...
-$P scripts/passbolt_share.py unshare --user <user> <resource-id>...
+$P scripts/passbolt_share.py share   --user <user> --type <1|7|15> <resource-id>   # more than one id: space-separated
+$P scripts/passbolt_share.py unshare --user <user> <resource-id>   # more than one id: space-separated
 $P scripts/passbolt_share.py audit   --user <user>
 $P scripts/passbolt_share.py has-metadata-key        # this account's copy? yes <id> | no
 $P scripts/passbolt_share.py fix-metadata-key --user <user> --out FILE [--post]
@@ -247,7 +247,7 @@ The entry is yours alone, also when you move it into a folder that others
 hold: a folder's rows cover the folder, not what is inside it. To hand an
 entry to someone else, share it by id (`Share` below), and do the same with
 an answer you write back, or the other side reads it as not existing (404).
-**Share.** `share --user <user> <resource-id>...` re-encrypts the secret to
+**Share.** `share --user <user> <resource-id>   # more than one id: space-separated` re-encrypts the secret to
 the recipient's current key and checks that the permission row exists.
 Types: 15 Owner, 7 Update, 1 Read — and note a 7 holder can also DELETE the
 resource on CE 5.18, so 7 is not "read-like"; share it only where deletion
@@ -268,7 +268,7 @@ carry the new member's missing resource secrets in the same call):
 Workflow and limits: `references/sharing.md`.
 `--type <n>` is part of every share: the tool refuses one without it.
 
-**Withdraw.** `unshare --user <user> <resource-id>...`. Passbolt has no
+**Withdraw.** `unshare --user <user> <resource-id>   # more than one id: space-separated`. Passbolt has no
 delete route for a permission; the existing row is resubmitted with
 `delete: true`. `unshare` refuses a user's own resource (one they created):
 that permission is theirs, not a share. That refusal is the script's own

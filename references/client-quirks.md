@@ -127,8 +127,9 @@ anything that matters on your version.
   group").
   Examples: `passbolt create folder --name <name>`,
   `passbolt delete folder --id <full-uuid>`, and, as an admin,
-  `passbolt delete user --id <full-uuid>`. Deleting asks for confirmation;
-  `-y` answers yes, so use it only after checking the id.
+  `passbolt delete user --id <full-uuid>`. Deleting a user or a group asks
+  for confirmation and `-y` answers yes; `delete resource` and `delete folder`
+  delete at once, so check the id before either.
 - `passbolt exec -- <command>` runs one command with secrets: any environment
   variable holding `passbolt://<resource-id>` is replaced with that secret
   inside the command's process only. The shell keeps the reference.
