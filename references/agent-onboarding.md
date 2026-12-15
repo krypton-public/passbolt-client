@@ -78,6 +78,12 @@ link it prints and the checks are in the server skill:
 account's id, and the admin's one-time hand-off of the shared metadata
 key (§5).
 
+The token at the end of the setup link is UUID-shaped (dashes included):
+parse it with a full-UUID pattern or split on the literal
+`/setup/start/<user-id>/` markers — a pattern that stops at the first dash
+yields a truncated token, and the setup POST then fails with a bare 4xx
+that names nothing useful.
+
 ## 3. Finish setup — plain HTTP, no browser needed
 
 The account is "pending" until setup completes. The browser extension flow

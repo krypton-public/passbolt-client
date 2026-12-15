@@ -10,7 +10,7 @@ Hermes Agent is one such agent framework (its "skills" are markdown
 procedure packs loaded from a skills directory at run time); nothing here is
 tied to it — the scripts are plain Python 3 (the
 `~/.venvs/passbolt/bin/python` in the examples is just an interpreter with
-the client's `gnupg`/`requests` libraries; any Python 3 with those works,
+the client's `gnupg`/`httpx` libraries; any Python 3 with those works,
 and `passbolt` is the separately installed go-passbolt-cli).
 This skill is its own repository; installing and running a server is the
 sibling skill `passbolt-server`, a separate repository installed beside

@@ -10,7 +10,8 @@ Prerequisites for both:
   key).
 - The account's private key, armored, and its passphrase.
 - System packages: `gnupg`, `curl`, `tar`. Python 3.11 or newer for the
-  Python client.
+  Python client, with its venv module: on Debian and Ubuntu that is the
+  `python3-venv` package — `python3 -m venv` fails without it.
 
 ## 1. Go CLI (go-passbolt-cli)
 
@@ -107,6 +108,7 @@ Both must answer without an auth prompt.
 
 | Symptom | Cause and fix |
 |---|---|
+| `The virtual environment was not created successfully because ensurepip is not available` | The system Python has no venv module. On Debian and Ubuntu: `sudo apt install python3-venv`, remove the half-made `~/.venvs/passbolt`, and re-run the `python3 -m venv` line. |
 | `400 There is no user associated with this key. User not found.` | The account exists but setup was not completed, or the wrong key was configured. Finish setup in the browser first (`agent-onboarding.md`). |
 | `Stage 1 failed: HTTP 500` | The server cannot use its own key. Server-side problem: `../passbolt-server/server/keyring-recovery.md`. |
 | Certificate error from one tool but not the other | The tools use different trust stores. Import the server certificate's signing CA into the system store (Debian-style: copy the CA into `/usr/local/share/ca-certificates/` as a `.crt`, run `update-ca-certificates`) — that fixes curl and the Go CLI. The Python client does NOT follow it: httpx trusts its own bundle (certifi), so point it at the system bundle with `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt`, which can sit as one more line in `~/.config/hermes-passbolt/env` (every `KEY=VALUE` line there loads into the environment). Turning verification off is a last resort for a lab server. |

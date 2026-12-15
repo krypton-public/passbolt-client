@@ -16,11 +16,10 @@ anything that matters on your version.
   `CERTIFICATE_VERIFY_FAILED` anyway. Point it at the system bundle with
   `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt` — one more `KEY=VALUE`
   line in `~/.config/hermes-passbolt/env` loads it into the environment.
-- The `register_user` setup link carries a UUID-shaped token (dashes
-  included): parse it with a full-UUID pattern or split on the literal
-  `/setup/start/<user-id>/` markers — a pattern that stops at the first dash
-  yields a truncated token, and the setup POST then fails with a bare 4xx
-  that names nothing useful.
+- The `register_user` setup link carries a UUID-shaped token, and a parse
+  that stops at the first dash truncates it: the setup POST then fails
+  with a bare 4xx that names nothing useful. The parse that works is in
+  `references/agent-onboarding.md` §2.
 - `list` shows a placeholder name for a resource this account has no session key
   for: expected, not corruption. Use the Go CLI or the UUID. The Go CLI's
   own `list` can leave such rows out altogether, with no `Saved N session

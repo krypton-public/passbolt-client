@@ -22,6 +22,7 @@ import sys
 signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)  # the skill tree the gate checks; HERE is its scripts/ dir
 sys.path.insert(0, HERE)
 
 results = []
@@ -29,7 +30,28 @@ results = []
 
 def check(name, ok, note=""):
     results.append((name, bool(ok), note))
-    print("%-4s %-28s %s" % ("PASS" if ok else "FAIL", name, note[:90]))
+    print("%-4s %-28s %s" % ("PASS" if ok else "FAIL", name, note[:200]))
+
+
+def scrub_gate():
+    """The scrub gate needs no login: it runs even when the client checks cannot."""
+    try:
+        # run from the tree ROOT with no path: the gate then applies its own rule
+        # (the git working tree in a checkout, a walk otherwise) over the whole
+        # tree — from scripts/ it would see only that directory, and from the
+        # caller's directory it would scan whatever the doctor was launched from
+        r = subprocess.run([sys.executable, os.path.join(HERE, "scrub_check.py")],
+                           cwd=ROOT, capture_output=True, text=True, timeout=60)
+        check("scrub gate", r.returncode == 0 and "SCRUB CLEAN" in r.stdout,
+              (r.stdout.strip().splitlines() or ["no output"])[-1])
+    except Exception as exc:
+        check("scrub gate", False, str(exc)[:160])
+
+
+def summary_and_exit():
+    failed = [n for n, ok, _ in results if not ok]
+    print("\n%d checks, %d failed" % (len(results), len(failed)))
+    return 1 if failed else 0
 
 
 def main():
@@ -53,9 +75,11 @@ def main():
         me = client.get_current_user()
         check("config + login", True, "logged in as %s" % (me.get("username") or me.get("id")))
     except Exception as exc:
-        check("config + login", False, str(exc)[:90])
-        print("\nwithout a login nothing else can be checked; fix the config first")
-        return 1
+        check("config + login", False, str(exc)[:200])
+        print("\nwithout a login the client checks cannot run; fix the config first.")
+        print("the scrub gate needs no login, so it still runs:")
+        scrub_gate()
+        return summary_and_exit()
 
     # 2. both clients authenticate
     try:
@@ -79,7 +103,7 @@ def main():
     except FileNotFoundError:
         check("Go CLI auth", False, "passbolt CLI not on PATH")
     except Exception as exc:
-        check("Go CLI auth", False, str(exc)[:90])
+        check("Go CLI auth", False, str(exc)[:200])
 
     # 3. round trip (opt-in: it writes)
     rid = None
@@ -92,7 +116,7 @@ def main():
                 hashlib.sha256(b"doctor-round-trip-value").hexdigest()
             check("round trip", same, "created, read back byte-exact=%s" % same)
         except Exception as exc:
-            check("round trip", False, str(exc)[:90])
+            check("round trip", False, str(exc)[:200])
     else:
         print("skip round trip            (needs --write)")
 
@@ -107,18 +131,12 @@ def main():
             check("share is real", bool(hits),
                   "shared to %s and found in its audit" % args.share)
         except Exception as exc:
-            check("share is real", False, str(exc)[:90])
+            check("share is real", False, str(exc)[:200])
     else:
         print("skip share check           (needs --write --share USER)")
 
-    # 5. the scrub gate is clean for this repo
-    try:
-        r = subprocess.run([sys.executable, os.path.join(HERE, "scrub_check.py")],
-                           capture_output=True, text=True, timeout=60)
-        check("scrub gate", r.returncode == 0 and "SCRUB CLEAN" in r.stdout,
-              (r.stdout.strip().splitlines() or ["no output"])[-1])
-    except Exception as exc:
-        check("scrub gate", False, str(exc)[:90])
+    # 5. the scrub gate is clean for this repo (it needs no login)
+    scrub_gate()
 
     # the round-trip resource is deleted either way
     if rid:
@@ -127,9 +145,7 @@ def main():
         except Exception:
             pass
 
-    failed = [n for n, ok, _ in results if not ok]
-    print("\n%d checks, %d failed" % (len(results), len(failed)))
-    return 1 if failed else 0
+    return summary_and_exit()
 
 
 if __name__ == "__main__":
