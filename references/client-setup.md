@@ -100,7 +100,7 @@ and run the scripts with that interpreter.
 ## 3. Smoke test (read-only)
 
 ```bash
-passbolt list resource | head -3
+passbolt list resource >/dev/null && echo "Go CLI: signed in"
 ~/.venvs/passbolt/bin/python scripts/passbolt_api.py me
 ```
 
@@ -141,7 +141,8 @@ resolves (`getent hosts <server name>`): a rebuilt machine loses its
 Check them (the `find` must print nothing):
 
 ```bash
-stat -c '%a %n' ~/.config/hermes-passbolt/{env,private-key.asc,passphrase.txt} \
+stat -c '%a %n' ~/.config/hermes-passbolt/env \
+  ~/.config/hermes-passbolt/private-key.asc ~/.config/hermes-passbolt/passphrase.txt \
   ~/.config/go-passbolt-cli/go-passbolt-cli.toml
 find ~/.config/hermes-passbolt ~/.config/go-passbolt-cli -perm /o+r
 ```
