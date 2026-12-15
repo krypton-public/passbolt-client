@@ -129,8 +129,13 @@ anything that matters on your version.
 - `passbolt exec -- <command>` runs one command with secrets: any environment
   variable holding `passbolt://<resource-id>` is replaced with that secret
   inside the command's process only. The shell keeps the reference.
-- `passbolt export keepass` exports the vault to a KeePass file; it writes
-  every secret to disk, so delete the file when done.
+- `passbolt export keepass -f <file.kdbx> -p <password>` exports the vault
+  to a KeePass file; it writes every secret to disk, so delete the file
+  when done. Without `-p` the command prompts for that password on the
+  terminal and never returns in a shell that has none (an agent's). The
+  CLI takes the password only there or on the command line, where the
+  shell history and the process list can see it (`SKILL.md`, "When
+  something is wrong"): use a throwaway one and remove the file at once.
 
 ## The API
 
@@ -191,10 +196,10 @@ curl -s -X POST \
   `PUT /move/resource/<resource-id>.json` with
   `{"folder_parent_id": "<folder-id>"}` (200; `null` moves it back to the
   root), move a resource the account holds rows for into a folder it can
-  see. Corner cases the raw call answers: a resource already inside the
-  destination folder, or a destination folder that does not exist, both
-  answer 404 `The object to move does not exist.`; a destination that is
-  not a UUID answers 400 `Could not validate move data.`
+  see. Corner cases the raw call answers: a destination that is not a UUID,
+  or a UUID that names no folder, answers 400 `Could not validate move
+  data.`; a resource already inside the destination folder answers 200
+  (the move is simply applied again).
   The route `PUT /resources/<resource-id>/folders.json` returns
   **404 Not Found** on CE 5.18.
 - The raw folder share is `PUT /share/folder/<folder-id>.json` with the
@@ -236,15 +241,21 @@ curl -s -X POST \
   list-groups` instead of trusting the exit status.
 - Membership is changed as a manager of the group: a call from a plain
   member (no manager row in the group) answers 403 "You are not authorized
-  to access that location.", and a manager may remove ANOTHER manager —
+  to access that location." One check answers before that one: when the
+  target already holds exactly the role the call asks for, the answer is
+  `membership for User <user-id> already Exists with Same Role`, whoever
+  makes the call. A manager may remove ANOTHER manager —
   the only removal refusal is the last-manager one below. Read the rows
   back with `passbolt_api.py group-members <group-id>` after each step. The Go CLI
   form works: `passbolt update group --id <group-id> --user <user-id>`
   adds a member, `--manager <user-id>` makes a member a manager, `-d
-  --user <user-id>` removes one. An id that is already a member (or
-  already a manager) is refused with `membership for User <user-id>
-  already Exists with Same Role`, exit 1; that id is what the CLI was
-  given, not an acting-account id.
+  --user <user-id>` removes one. `--manager` on an id that is already a
+  manager is refused with `membership for User <user-id> already Exists
+  with Same Role`, exit 1. `--user` on an id that already holds a row can
+  instead be a silent no-op (exit 0, the row unchanged — seen for an
+  existing manager), so read the rows back rather than trusting the exit
+  status. The id in any message is the one the CLI was given, not an
+  acting-account id.
   `passbolt_api.py group-add <group-id> <user> [--manager]` does the add
   for a user given as id, username or email: it re-encrypts the secrets of
   every resource the group holds that the member has no row on and sends

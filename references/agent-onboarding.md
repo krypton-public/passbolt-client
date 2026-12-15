@@ -57,9 +57,13 @@ Notes:
   key written over them destroys the working account. Give each account its
   own directory and settings file (`agent.env`), selected per command with
   `HERMES_PASSBOLT_CONFIG` (`SKILL.md`, "Local config").
-- If a key already has an expiry date, remove it with
-  `gpg --quick-set-expire <fpr> 0 '*'` (the `'*'` covers the subkeys); the
-  fingerprint stays the same.
+- If a key already has an expiry date, remove it with the same flags as
+  the block above (without them the command stops at `Inappropriate ioctl
+  for device` when no terminal is attached), once for the key and once for
+  its subkeys, because `0 '*'` reaches only the subkeys:
+  `gpg --batch --pinentry-mode loopback --passphrase-file <passphrase file> --quick-set-expire <fpr> 0`
+  and then the same command ending in `0 '*'`. The fingerprint stays the
+  same.
 - Use a passphrase different from every other password the agent uses; the
   string that opens the vault should not also be a login password.
 - A key handed to you instead of generated here: read its fingerprint from the

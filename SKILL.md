@@ -1,7 +1,7 @@
 ---
 name: passbolt-client
 description: "Store, find, share or debug secrets in a Passbolt vault."
-version: 1.4.7
+version: 1.4.8
 author: public-ai-skills contributors
 license: WTFPL-2.0
 platforms: [linux]
@@ -136,9 +136,10 @@ subprocess.run(["sh", "-c", 'echo "${#PW} characters reached the child process"'
 EOF
 ```
 (A name this account cannot decrypt matches nothing — the blank-name case
-the fourth bullet below covers: resolve the id with
-`passbolt list resource --filter`, then `get_secret("<uuid>")` in the same
-one process.)
+the fourth bullet below covers. For one entry: resolve the id with
+`passbolt list resource --filter`, then call `get_secret("<uuid>")` in the
+same one process. The fourth bullet's own remedy is to fetch the session
+keys with `passbolt list resource`.)
 
 What to expect from it on a v5 server:
 

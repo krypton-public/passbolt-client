@@ -12,11 +12,10 @@ tied to it — the scripts are plain Python 3 (the
 `~/.venvs/passbolt/bin/python` in the examples is just an interpreter with
 the client's `gnupg`/`httpx` libraries; any Python 3 with those works,
 and `passbolt` is the separately installed go-passbolt-cli).
-This skill is its own repository; installing and running a server is the
+This skill is its own repository. Installing and running a server is the
 sibling skill `passbolt-server`, a separate repository installed beside
-this one.
-Installing and running a server is the sibling skill `passbolt-server`; an
-account on the server is created by an admin (`references/agent-onboarding.md`).
+this one; an account on the server is created by an admin
+(`references/agent-onboarding.md`).
 
 | Path | What it is for |
 |---|---|
@@ -64,8 +63,9 @@ account on the server is created by an admin (`references/agent-onboarding.md`).
      ~/.config/hermes-passbolt/env
    ```
 
-   At a real terminal you can review the file in your editor instead; an
-   agent without a tty has nothing to run here:
+   At a real terminal you can review the file in your editor instead; the
+   editor would block an agent that has no tty, so the check below skips
+   it for them:
 
    ```bash
    if test -t 0; then ${EDITOR:-vi} ~/.config/hermes-passbolt/env; fi
@@ -101,21 +101,25 @@ No account for the agent on your server yet? The admin follows
 
 ## What was exercised, and what was not
 
-Install, client setup, the onboarding of a second account, create, read,
-share, unshare, groups, folders, rotation and the troubleshooting pages were
-each run as written on a clean machine, session by session, against a lab
-server and checked by their stated results, in the form this repository has.
-A second agent, on a machine of its own given only this skill and one
-account's key, installed the tooling, signed in and worked in a folder it
-holds with another account.
+In a clean-room validation loop (one clean machine, session by session,
+every page run as written and checked by its stated results) against a
+lab server — Passbolt CE 5.18.0, image `5.18.0-1-ce`, self-signed
+certificate — these ran clean: install, client setup, the onboarding of
+second and third accounts, create, read, search, share, unshare, groups,
+folders, rotation, the identity re-key (`references/re-key.md`) and the
+troubleshooting pages. That covers every password source and every refusal
+the pages name, `check-secret` down to a one-byte difference, a share
+without a type given, the CEL parsers, `exec` with and without an exported
+variable, group adds that re-encrypt secrets, bulk shares and shares to
+several accounts, the metadata-key repair cycle, and every configuration
+key set, observed and unset again. The scrub gate was clean at the end of
+every session.
 
-After an outside review of the scripts, the fixes were checked on the same
-server: `check-secret` (match, no match, one changed byte), a share without
-a type given, the id checks and the folder commands.
-
-Not run: a group member add that re-encrypts secrets; a share to many
-accounts at once; any server other than the lab server (CE 5.18, a
-self-signed certificate).
+Not run in that loop: the KeePass export without its flags (it waits for a
+terminal; `references/client-quirks.md` gives the flags), the avatar
+upload, the TOTP examples (they need `pyotp`, which was not installed), the
+`printf` pipe forms of the password transfer, and any server other than
+the lab server.
 
 ## Rules for anything contributed to this skill
 
@@ -150,10 +154,16 @@ self-signed certificate).
 
 ## Exercised in anger
 
-The flows here have been driven against a CE 5.18 server behind a private
-intermediate CA — including a full agent identity re-key with re-shares
-(`references/re-key.md`), in-place vault secret re-seals, and the metadata
-hand-off — with the scrub gate clean at every step.
+Outside that loop, the everyday flows were driven against a working CE
+5.18 server whose certificate comes from a private intermediate CA (the
+normal case for a self-hosted install; the lab server above is not that
+server). A second agent, on a machine of its own given only this skill and
+one account's key, installed the tooling, signed in and worked in a folder
+it holds with another account. The same use covered a full agent identity
+re-key with re-shares (`references/re-key.md`), changing a held entry's
+secret in place (`references/v5-resource-model.md`, "Updating a
+resource"), and the metadata hand-off — with the scrub gate clean at every
+step.
 
 ## License
 

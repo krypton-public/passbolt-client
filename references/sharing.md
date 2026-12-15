@@ -220,9 +220,10 @@ the members lose access, and the resource survives for its other rows.
   (Update) changes it, and can also delete it (see "What a working share
   needs"). A type-1 holder's DELETE is refused with 403 `You do not have
   the permission to delete this resource.` — the same message from both
-  clients. This refusal comes for a complete body only: an incomplete one
-  is refused before it is judged, with 400 `Few fields are missing for the
-  V5.`
+  clients. This refusal comes for a complete body only. An incomplete
+  body is refused as well: 400 `Could not validate resource data.` when
+  the owner sends it. A holder without update rights gets the 403 above
+  first, whatever the body holds.
 
 ## When a recipient cannot decrypt
 
