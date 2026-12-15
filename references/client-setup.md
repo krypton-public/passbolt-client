@@ -121,8 +121,9 @@ Everything named in this section lives OUTSIDE the skill: the config
 directory, the Python environment holding the client's libraries, the GPG
 keyring entry, and any imported system CA. A recreated container or rebuilt
 runtime loses all four, and a box missing any of them fails `me`
-cryptically. Rebuild in this order: re-import the key
-(`passbolt_api.py import-key`), re-install the client libraries, re-import
+cryptically. Rebuild in this order: re-install the client libraries first
+(`passbolt_api.py` imports them before it can do anything, `import-key`
+included), then re-import the key (`passbolt_api.py import-key`), re-import
 the CA (`update-ca-certificates`), then confirm `~/.config/hermes-passbolt/env`
 still has its values — it sits under `~/.config/`, which most rebuilds leave
 alone, but verify rather than assume.

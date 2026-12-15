@@ -53,7 +53,10 @@ anything that matters on your version.
 - Neither `list` nor the Go CLI's `list resource` paginates: everything
   visible comes back in one go (checked at 30 and at 55 resources on CE
   5.18).
-- A key that is not in the GPG keyring gives a decryption error at login. Run
+- A key that is absent from the GPG keyring, both halves, is refused before
+  login with a message that names `import-key`. A key whose secret half is
+  gone (the public half still present) gets further and fails at login with
+  a decryption error (`NO_SECKEY` on the encryption subkey). In both cases run
   `passbolt_api.py import-key` first. After any key or fingerprint CHANGE
   (an identity re-key: `references/re-key.md`), run `import-key` again
   before the next secret operation: python-gnupg keeps serving the old
@@ -91,10 +94,10 @@ anything that matters on your version.
   and "Updating a resource"), so keep names to 255 characters or fewer
   there too; such a row breaks `passbolt list resource` for
   the WHOLE vault — `list` exits 1 with a jsonschema error
-  (`at '/name': maxLength: got <n>, want 255`) and no output, which also
-  blocks the symptom-B session-key fetch, so newer resources stay nameless
-  in the Python client until the long name is gone.  Once such a row
-  exists: shorten its name with the raw PUT
+  (`at '/name': maxLength: got <n>, want 255`) and no output. The failing
+  run still saves the session keys of the rows it read (`Saved N session
+  keys to server`, on stderr), so newer resources are not left nameless by
+  it.  Once such a row exists: shorten its name with the raw PUT
   (`references/v5-resource-model.md`, "Updating a resource") or delete the
   resource, then `passbolt list resource` works again. A name that is
   **null** in the stored metadata breaks `list` the same way with
