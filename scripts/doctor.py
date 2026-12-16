@@ -64,12 +64,19 @@ def warn(name, note=""):
 def scrub_patterns_check():
     """The built-in rules cannot know your own names or places (scrub_check.py
     says so): the local patterns file closes that gap. A missing file is a
-    warning, not a failure: the gate still ran on its built-in rules."""
+    warning when none was configured (the gate still ran on its built-in
+    rules) and a failure when HERMES_PASSBOLT_SCRUB_PATTERNS names a file
+    that is not there: a configured file that cannot be read is a
+    misconfiguration, not an optional extra."""
     env = os.environ.get("HERMES_PASSBOLT_SCRUB_PATTERNS")
     path = os.path.expanduser(env or "~/.config/hermes-passbolt/scrub-local-patterns.txt")
     where = path + ("" if not env else " (from HERMES_PASSBOLT_SCRUB_PATTERNS)")
     if os.path.isfile(path):
         check("scrub patterns", True, "local patterns from %s" % where)
+    elif env:
+        check("scrub patterns", False,
+              "HERMES_PASSBOLT_SCRUB_PATTERNS names %s, which is not a readable "
+              "file; fix the path or unset the variable" % path)
     else:
         warn("scrub patterns",
              "no patterns file at %s: the gate ran on built-in rules only, "
