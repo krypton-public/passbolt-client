@@ -162,12 +162,17 @@ def main():
         keys = client._get_session_keys()  # the same fetcher the scripts use
         v5 = [x for x in items if isinstance(x, dict) and x.get("metadata")
               and x.get("metadata_key_type") in ("shared_key", "user_key")]
-        blank = [x for x in v5 if x.get("id") not in keys]
-        check("session keys", not blank,
-              "%d/%d v5 resources decrypt" % (len(v5) - len(blank), len(v5))
-              + ("" if not blank else
-                 "; %d show placeholder names — one Go CLI read fetches the "
-                 "missing keys (v5-resource-model.md)" % len(blank)))
+        if not v5:
+            # nothing in reach: a pass here would have examined nothing
+            warn("session keys",
+                 "no v5 resources in reach, so no session key was checked")
+        else:
+            blank = [x for x in v5 if x.get("id") not in keys]
+            check("session keys", not blank,
+                  "%d/%d v5 resources decrypt" % (len(v5) - len(blank), len(v5))
+                  + ("" if not blank else
+                     "; %d show placeholder names — one Go CLI read fetches the "
+                     "missing keys (v5-resource-model.md)" % len(blank)))
     except Exception as exc:
         check("session keys", False, str(exc)[:200])
 
