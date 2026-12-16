@@ -5,9 +5,14 @@ Runs SKILL.md's Verification list non-destructively and prints PASS/FAIL per
 check. Run it with the Python that has the client's libraries (the same one
 you use for passbolt_api.py).
 
-  python3 scripts/doctor.py                # read-only checks (1, 2, 5)
+  python3 scripts/doctor.py                # read-only: checks 1, 2, 5 + the drift checks
   python3 scripts/doctor.py --write        # + the create/get/delete round-trip (3)
   python3 scripts/doctor.py --write --share <user>   # + the share check (4)
+
+The drift checks need no flag and write nothing: key identity (the config,
+the Go CLI key and the server hold one key), session keys (every v5
+resource's name decrypts) and scrub patterns (the local patterns file is
+in place).
 
 Exit 0 = every selected check passed.
 """
@@ -48,9 +53,35 @@ def scrub_gate():
         check("scrub gate", False, str(exc)[:160])
 
 
+warnings = []
+
+
+def warn(name, note=""):
+    warnings.append((name, note))
+    print("%-4s %-28s %s" % ("WARN", name, note[:200]))
+
+
+def scrub_patterns_check():
+    """The built-in rules cannot know your own names or places (scrub_check.py
+    says so): the local patterns file closes that gap. A missing file is a
+    warning, not a failure: the gate still ran on its built-in rules."""
+    env = os.environ.get("HERMES_PASSBOLT_SCRUB_PATTERNS")
+    path = os.path.expanduser(env or "~/.config/hermes-passbolt/scrub-local-patterns.txt")
+    where = path + ("" if not env else " (from HERMES_PASSBOLT_SCRUB_PATTERNS)")
+    if os.path.isfile(path):
+        check("scrub patterns", True, "local patterns from %s" % where)
+    else:
+        warn("scrub patterns",
+             "no patterns file at %s: the gate ran on built-in rules only, "
+             "which cannot flag your own names, hosts or places (see the "
+             "Local patterns section of scrub_check.py)" % where)
+
+
 def summary_and_exit():
     failed = [n for n, ok, _ in results if not ok]
-    print("\n%d checks, %d failed" % (len(results), len(failed)))
+    tail = ("" if not warnings
+            else ", %d warning%s" % (len(warnings), "" if len(warnings) == 1 else "s"))
+    print("\n%d checks, %d failed%s" % (len(results), len(failed), tail))
     return 1 if failed else 0
 
 
@@ -83,7 +114,62 @@ def main():
         print("\nwithout a login the client checks cannot run; fix the config first.")
         print("the scrub gate needs no login, so it still runs:")
         scrub_gate()
+        scrub_patterns_check()
         return summary_and_exit()
+
+    # 1b. one identity in three places: the config, the Go CLI key, the server
+    try:
+        import tomllib
+        toml = os.path.expanduser(args.go_config or
+                                  "~/.config/go-passbolt-cli/go-passbolt-cli.toml")
+        go_fp = ""
+        try:
+            with open(toml, "rb") as fh:
+                arm = tomllib.load(fh).get("userprivatekey", "")
+        except OSError:
+            arm = ""
+        if arm:
+            g = subprocess.run(["gpg", "--batch", "--show-keys", "--with-colons"],
+                               input=arm, capture_output=True, text=True, timeout=30)
+            for line in g.stdout.splitlines():
+                if line.startswith("fpr:"):
+                    go_fp = line.split(":")[9]  # the first fpr is the primary key
+                    break
+        r = client.session.get(client.base_url + "/users/me.json?contain[gpgkey]=1")
+        body = (r.json().get("body") or {}) if r.status_code == 200 else {}
+        srv_fp = ((body.get("gpgkey") or {}).get("fingerprint")
+                  or "").replace(" ", "").upper()
+        places = [("config", client.fingerprint), ("Go key", go_fp), ("server", srv_fp)]
+        present = [(n, f) for n, f in places if f]
+        agree = len(present) >= 2 and len({f for _, f in present}) == 1
+        note = ", ".join("%s %s…%s" % (n, f[:8], f[-4:]) if f else "%s —" % n
+                         for n, f in places)
+        if len(present) < 2:
+            tail = "; only %d of the 3 could be read" % len(present)
+        elif agree:
+            tail = "; one key everywhere"
+        else:
+            tail = ("; keys DISAGREE — stale copy after a re-key? re-run "
+                    "import-key and the Go CLI configure (re-key.md R7)")
+        check("key identity", agree, note + tail)
+    except Exception as exc:
+        check("key identity", False, str(exc)[:200])
+
+    # 1c. every v5 resource has a session key in hand (its name decrypts)
+    try:
+        r = client.session.get(client.base_url + "/resources.json")
+        items = (r.json().get("body") or []) if r.status_code == 200 else []
+        keys = client._get_session_keys()  # the same fetcher the scripts use
+        v5 = [x for x in items if isinstance(x, dict) and x.get("metadata")
+              and x.get("metadata_key_type") in ("shared_key", "user_key")]
+        blank = [x for x in v5 if x.get("id") not in keys]
+        check("session keys", not blank,
+              "%d/%d v5 resources decrypt" % (len(v5) - len(blank), len(v5))
+              + ("" if not blank else
+                 "; %d show placeholder names — one Go CLI read fetches the "
+                 "missing keys (v5-resource-model.md)" % len(blank)))
+    except Exception as exc:
+        check("session keys", False, str(exc)[:200])
 
     # 2. both clients authenticate
     try:
@@ -147,6 +233,7 @@ def main():
 
     # 5. the scrub gate is clean for this repo (it needs no login)
     scrub_gate()
+    scrub_patterns_check()
 
     # the round-trip resource is deleted either way
     if rid:
